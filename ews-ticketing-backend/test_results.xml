@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="C:\laragon\www\kosabangsa\ews-ticketing-backend\phpunit.xml" tests="26" assertions="103" errors="0" failures="0" skipped="0" time="2.660575">
+    <testsuite name="Unit" tests="4" assertions="4" errors="0" failures="0" skipped="0" time="0.860912">
+      <testsuite name="Tests\Unit\EnsureUserHasRoleTest" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Unit\EnsureUserHasRoleTest.php" tests="3" assertions="3" errors="0" failures="0" skipped="0" time="0.859295">
+        <testcase name="test_it_allows_a_user_with_an_allowed_role" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Unit\EnsureUserHasRoleTest.php" line="13" class="Tests\Unit\EnsureUserHasRoleTest" classname="Tests.Unit.EnsureUserHasRoleTest" assertions="1" time="0.781582"/>
+        <testcase name="test_it_rejects_a_user_with_a_different_role" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Unit\EnsureUserHasRoleTest.php" line="27" class="Tests\Unit\EnsureUserHasRoleTest" classname="Tests.Unit.EnsureUserHasRoleTest" assertions="1" time="0.048884"/>
+        <testcase name="test_it_rejects_a_request_without_an_authenticated_user" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Unit\EnsureUserHasRoleTest.php" line="41" class="Tests\Unit\EnsureUserHasRoleTest" classname="Tests.Unit.EnsureUserHasRoleTest" assertions="1" time="0.028830"/>
+      </testsuite>
+      <testsuite name="Tests\Unit\ExampleTest" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Unit\ExampleTest.php" tests="1" assertions="1" errors="0" failures="0" skipped="0" time="0.001617">
+        <testcase name="test_that_true_is_true" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Unit\ExampleTest.php" line="12" class="Tests\Unit\ExampleTest" classname="Tests.Unit.ExampleTest" assertions="1" time="0.001617"/>
+      </testsuite>
+    </testsuite>
+    <testsuite name="Feature" tests="22" assertions="99" errors="0" failures="0" skipped="0" time="1.799663">
+      <testsuite name="Tests\Feature\AdminDashboardTest" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Feature\AdminDashboardTest.php" tests="3" assertions="20" errors="0" failures="0" skipped="0" time="0.740245">
+        <testcase name="test_admin_dashboard_returns_live_summary_and_recent_data" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Feature\AdminDashboardTest.php" line="20" class="Tests\Feature\AdminDashboardTest" classname="Tests.Feature.AdminDashboardTest" assertions="15" time="0.659329"/>
+        <testcase name="test_dashboard_endpoint_rejects_non_admin_users" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Feature\AdminDashboardTest.php" line="122" class="Tests\Feature\AdminDashboardTest" classname="Tests.Feature.AdminDashboardTest" assertions="1" time="0.032148"/>
+        <testcase name="test_visitor_trend_counts_scanned_tickets_not_valid_tickets" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Feature\AdminDashboardTest.php" line="131" class="Tests\Feature\AdminDashboardTest" classname="Tests.Feature.AdminDashboardTest" assertions="4" time="0.048768"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\ExampleTest" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Feature\ExampleTest.php" tests="1" assertions="1" errors="0" failures="0" skipped="0" time="0.054080">
+        <testcase name="test_the_application_returns_a_successful_response" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Feature\ExampleTest.php" line="13" class="Tests\Feature\ExampleTest" classname="Tests.Feature.ExampleTest" assertions="1" time="0.054080"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\LoketDashboardTest" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Feature\LoketDashboardTest.php" tests="2" assertions="9" errors="0" failures="0" skipped="0" time="0.092632">
+        <testcase name="test_ticketing_officer_dashboard_returns_live_scan_and_ews_data" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Feature\LoketDashboardTest.php" line="16" class="Tests\Feature\LoketDashboardTest" classname="Tests.Feature.LoketDashboardTest" assertions="8" time="0.058070"/>
+        <testcase name="test_loket_dashboard_rejects_non_ticketing_officers" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Feature\LoketDashboardTest.php" line="71" class="Tests\Feature\LoketDashboardTest" classname="Tests.Feature.LoketDashboardTest" assertions="1" time="0.034562"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\RoleAuthorizationTest" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Feature\RoleAuthorizationTest.php" tests="5" assertions="20" errors="0" failures="0" skipped="0" time="0.262038">
+        <testcase name="test_registration_always_assigns_the_visitor_role" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Feature\RoleAuthorizationTest.php" line="15" class="Tests\Feature\RoleAuthorizationTest" classname="Tests.Feature.RoleAuthorizationTest" assertions="4" time="0.077280"/>
+        <testcase name="test_protected_api_routes_require_authentication" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Feature\RoleAuthorizationTest.php" line="34" class="Tests\Feature\RoleAuthorizationTest" classname="Tests.Feature.RoleAuthorizationTest" assertions="1" time="0.042540"/>
+        <testcase name="test_role_specific_routes_reject_other_authenticated_roles" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Feature\RoleAuthorizationTest.php" line="39" class="Tests\Feature\RoleAuthorizationTest" classname="Tests.Feature.RoleAuthorizationTest" assertions="8" time="0.054700"/>
+        <testcase name="test_each_role_can_access_its_own_dashboard_or_ticket_data" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Feature\RoleAuthorizationTest.php" line="79" class="Tests\Feature\RoleAuthorizationTest" classname="Tests.Feature.RoleAuthorizationTest" assertions="4" time="0.042048"/>
+        <testcase name="test_ticketing_officer_cannot_verify_an_unpaid_ticket" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Feature\RoleAuthorizationTest.php" line="99" class="Tests\Feature\RoleAuthorizationTest" classname="Tests.Feature.RoleAuthorizationTest" assertions="3" time="0.045471"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\SessionActivityTest" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Feature\SessionActivityTest.php" tests="4" assertions="9" errors="0" failures="0" skipped="0" time="0.270191">
+        <testcase name="test_activity_refreshes_a_valid_token_sliding_expiration" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Feature\SessionActivityTest.php" line="13" class="Tests\Feature\SessionActivityTest" classname="Tests.Feature.SessionActivityTest" assertions="3" time="0.070348"/>
+        <testcase name="test_expired_token_is_rejected_without_activity_refresh" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Feature\SessionActivityTest.php" line="28" class="Tests\Feature\SessionActivityTest" classname="Tests.Feature.SessionActivityTest" assertions="2" time="0.052744"/>
+        <testcase name="test_regular_authenticated_requests_do_not_refresh_token_expiration" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Feature\SessionActivityTest.php" line="46" class="Tests\Feature\SessionActivityTest" classname="Tests.Feature.SessionActivityTest" assertions="2" time="0.098762"/>
+        <testcase name="test_logout_does_not_restore_the_revoked_token" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Feature\SessionActivityTest.php" line="64" class="Tests\Feature\SessionActivityTest" classname="Tests.Feature.SessionActivityTest" assertions="2" time="0.048338"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\UmkmCashierTest" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Feature\UmkmCashierTest.php" tests="4" assertions="27" errors="0" failures="0" skipped="0" time="0.206275">
+        <testcase name="test_umkm_cashier_sale_reduces_stock_and_is_included_in_sales_report" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Feature\UmkmCashierTest.php" line="14" class="Tests\Feature\UmkmCashierTest" classname="Tests.Feature.UmkmCashierTest" assertions="16" time="0.073190"/>
+        <testcase name="test_cashier_rejects_insufficient_stock_without_partial_transaction" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Feature\UmkmCashierTest.php" line="60" class="Tests\Feature\UmkmCashierTest" classname="Tests.Feature.UmkmCashierTest" assertions="7" time="0.055506"/>
+        <testcase name="test_cashier_rejects_products_owned_by_another_umkm" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Feature\UmkmCashierTest.php" line="83" class="Tests\Feature\UmkmCashierTest" classname="Tests.Feature.UmkmCashierTest" assertions="3" time="0.040400"/>
+        <testcase name="test_non_umkm_user_cannot_create_offline_sales" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Feature\UmkmCashierTest.php" line="100" class="Tests\Feature\UmkmCashierTest" classname="Tests.Feature.UmkmCashierTest" assertions="1" time="0.037179"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\UmkmDashboardTest" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Feature\UmkmDashboardTest.php" tests="2" assertions="9" errors="0" failures="0" skipped="0" time="0.126393">
+        <testcase name="test_umkm_dashboard_returns_only_the_signed_in_mitras_data" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Feature\UmkmDashboardTest.php" line="17" class="Tests\Feature\UmkmDashboardTest" classname="Tests.Feature.UmkmDashboardTest" assertions="8" time="0.068075"/>
+        <testcase name="test_dashboard_endpoint_rejects_non_umkm_users" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Feature\UmkmDashboardTest.php" line="88" class="Tests\Feature\UmkmDashboardTest" classname="Tests.Feature.UmkmDashboardTest" assertions="1" time="0.058319"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\UmkmProductAuthorizationTest" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Feature\UmkmProductAuthorizationTest.php" tests="1" assertions="4" errors="0" failures="0" skipped="0" time="0.047809">
+        <testcase name="test_umkm_users_cannot_modify_another_owners_product" file="C:\laragon\www\kosabangsa\ews-ticketing-backend\tests\Feature\UmkmProductAuthorizationTest.php" line="14" class="Tests\Feature\UmkmProductAuthorizationTest" classname="Tests.Feature.UmkmProductAuthorizationTest" assertions="4" time="0.047809"/>
+      </testsuite>
+    </testsuite>
+  </testsuite>
+</testsuites>

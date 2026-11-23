@@ -1,6 +1,7 @@
 import { toast } from 'sonner';
 
-export const DEFAULT_SESSION_TIMEOUT_SECONDS = 30 * 60;
+// Fallback bila backend tidak mengirim expires_in. Harus sinkron dengan SANCTUM_EXPIRATION (2 jam).
+export const DEFAULT_SESSION_TIMEOUT_SECONDS = 120 * 60;
 const SESSION_TIMEOUT_KEY = 'session_expires_in';
 const ROLE_COOKIE = 'user_role';
 const TOKEN_COOKIE = 'auth_token';
