@@ -9,6 +9,36 @@ import DestinationModal from '../../../components/dashboard/admin/destinations/D
 import DestinationTable from '../../../components/dashboard/admin/destinations/DestinationTable';
 import DeleteConfirmModal from '../../../components/dashboard/admin/destinations/DeleteConfirmModal';
 
+interface DestinationApiItem {
+    id: number;
+    name: string;
+    type?: string;
+    location?: string;
+    ticket_price: number;
+    umkm_revenue_share?: number;
+    is_active: boolean;
+    description?: string;
+    image_url?: string;
+    image_path?: string;
+    images?: { id: number; image_url?: string; image_path?: string }[];
+    umkm_products?: {
+        id: number;
+        name: string;
+        price: number;
+        image_url?: string;
+        image_path?: string;
+        image?: string;
+        images?: { id: number; image_url?: string; image_path?: string }[];
+    }[];
+}
+
+interface PaginationInfo {
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+}
+
 interface DestinationItem {
     id: number;
     name: string;
@@ -22,12 +52,16 @@ interface DestinationItem {
     image_url?: string;
     image_file?: File | null;
     image_files?: File[];
+    existing_image_ids?: number[];
+    image_orders?: number[];
     images?: { id: number; image_url?: string; image_path?: string }[];
     umkm_products?: { id: number; name: string; price: number; image_url?: string; image_path?: string }[];
 }
 
 export default function DestinationsPage() {
     const [destinations, setDestinations] = useState<DestinationItem[]>([]);
+    const [pagination, setPagination] = useState<PaginationInfo | null>(null);
+    const [page, setPage] = useState(1);
     const [loading, setLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedDestination, setSelectedDestination] = useState<DestinationItem | null>(null);
@@ -38,10 +72,12 @@ export default function DestinationsPage() {
     const [itemToDelete, setItemToDelete] = useState<DestinationItem | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
 
-    const fetchDestinations = async () => {
+    const fetchDestinations = async (targetPage = page) => {
         try {
             setLoading(true);
-            const response = await apiClient.get('/destinations');
+            const response = await apiClient.get<{ data: DestinationApiItem[]; pagination: PaginationInfo }>('/destinations', {
+                params: { page: targetPage, per_page: 10 }
+            });
             
             const BACKEND_URL = getBackendUrl();
 
@@ -55,7 +91,7 @@ export default function DestinationsPage() {
                 return `${BACKEND_URL}${finalPath}`;
             };
 
-            const formatted = response.data.map((item: any) => ({
+            const formatted = response.data.data.map((item) => ({
                 id: item.id,
                 name: item.name,
                 type_entry: item.type || 'destination',
@@ -63,17 +99,17 @@ export default function DestinationsPage() {
                 price: item.ticket_price,
                 umkm_revenue_share: item.umkm_revenue_share || 0,
                 quota: 50,
-                status: item.is_active ? 'Aktif' : 'Darurat Ditutup',
+                status: item.is_active ? 'Aktif' as const : 'Darurat Ditutup' as const,
                 description: item.description,
                 image_url: resolveUrl(item.image_url || item.image_path),
-                images: (item.images || []).map((img: any) => ({
+                images: (item.images || []).map((img) => ({
                     ...img,
                     image_url: resolveUrl(img.image_url || img.image_path)
                 })),
-                umkm_products: (item.umkm_products || []).map((prod: any) => ({
+                umkm_products: (item.umkm_products || []).map((prod) => ({
                     ...prod,
                     image_url: resolveUrl(prod.image_url || prod.image_path || prod.image),
-                    images: (prod.images || []).map((img: any) => ({
+                    images: (prod.images || []).map((img) => ({
                         ...img,
                         image_url: resolveUrl(img.image_url || img.image_path)
                     }))
@@ -81,7 +117,7 @@ export default function DestinationsPage() {
             }));
             
             setDestinations(formatted);
-        } catch (error) {
+        } catch {
             toast.error('Gagal memuat data destinasi dari server.');
         } finally {
             setLoading(false);
@@ -89,8 +125,57 @@ export default function DestinationsPage() {
     };
     
     useEffect(() => {
-        fetchDestinations();
-    }, []);
+        let cancelled = false;
+
+        const loadDestinations = async () => {
+            try {
+                const response = await apiClient.get<{ data: DestinationApiItem[]; pagination: PaginationInfo }>('/destinations', {
+                    params: { page, per_page: 10 }
+                });
+                if (cancelled) return;
+
+                const BACKEND_URL = getBackendUrl();
+                const resolveUrl = (pathOrUrl?: string) => {
+                    if (!pathOrUrl) return '';
+                    if (pathOrUrl.startsWith('http://') || pathOrUrl.startsWith('https://') || pathOrUrl.startsWith('blob:')) return pathOrUrl;
+                    const cleanPath = pathOrUrl.startsWith('/') ? pathOrUrl : `/${pathOrUrl}`;
+                    const finalPath = cleanPath.startsWith('/storage') ? cleanPath : `/storage/${pathOrUrl.replace(/^\/+/, '')}`;
+                    return `${BACKEND_URL}${finalPath}`;
+                };
+
+                const formatted = response.data.data.map((item) => ({
+                    id: item.id,
+                    name: item.name,
+                    type_entry: item.type || 'destination',
+                    type: item.location || 'Padukuhan Gembyong',
+                    price: item.ticket_price,
+                    umkm_revenue_share: item.umkm_revenue_share || 0,
+                    quota: 50,
+                    status: item.is_active ? 'Aktif' as const : 'Darurat Ditutup' as const,
+                    description: item.description,
+                    image_url: resolveUrl(item.image_url || item.image_path),
+                    images: (item.images || []).map((img) => ({ ...img, image_url: resolveUrl(img.image_url || img.image_path) })),
+                    umkm_products: (item.umkm_products || []).map((prod) => ({
+                        ...prod,
+                        image_url: resolveUrl(prod.image_url || prod.image_path || prod.image),
+                        images: (prod.images || []).map((img) => ({ ...img, image_url: resolveUrl(img.image_url || img.image_path) }))
+                    }))
+                }));
+
+                setDestinations(formatted);
+                setPagination(response.data.pagination);
+            } catch {
+                if (!cancelled) toast.error('Gagal memuat data destinasi dari server.');
+            } finally {
+                if (!cancelled) setLoading(false);
+            }
+        };
+
+        void loadDestinations();
+        return () => {
+            cancelled = true;
+        };
+    }, [page]);
 
     const handleOpenAddModal = () => {
         setSelectedDestination(null);
@@ -119,14 +204,14 @@ export default function DestinationsPage() {
             toast.success('Destinasi berhasil dihapus.');
             setIsDeleteModalOpen(false);
             setItemToDelete(null);
-        } catch (error) {
+        } catch {
             toast.error('Gagal menghapus destinasi.');
         } finally {
             setIsDeleting(false);
         }
     };
 
-    const handleSaveDestination = async (data: any) => {
+    const handleSaveDestination = async (data: DestinationItem & { umkm_product_ids?: number[] }) => {
         try {
             const formData = new FormData();
             formData.append('name', data.name);
@@ -204,7 +289,7 @@ export default function DestinationsPage() {
 
             const statusText = updatedItem.is_active ? 'Dibuka Normal' : 'Ditutup Darurat (EWS)';
             toast.info(`Status operasional diubah menjadi: ${statusText}`);
-        } catch (error) {
+        } catch {
             toast.error('Gagal mengubah status darurat destinasi.');
         }
     };
@@ -267,6 +352,8 @@ export default function DestinationsPage() {
                 onToggleStatus={toggleEmergencyStatus}
                 onEdit={handleOpenEditModal}
                 onDelete={handleOpenDeleteModal}
+                pagination={pagination}
+                onPageChange={setPage}
             />
 
             <DestinationModal 

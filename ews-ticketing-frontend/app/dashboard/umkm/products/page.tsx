@@ -9,12 +9,23 @@ import ProductStats from '@/app/components/dashboard/umkm/product/ProductStats';
 import ProductToolbar from '@/app/components/dashboard/umkm/product/ProductToolbar';
 import ProductTable from '@/app/components/dashboard/umkm/product/ProductTable';
 import { SkeletonStats } from '@/app/components/dashboard/shared/DashboardSkeleton';
+import { isAxiosError } from 'axios';
+
+interface UmkmProductItem {
+    id: number;
+    name: string;
+    stock?: number;
+    price?: number;
+    description?: string;
+    sold_count?: number;
+    is_active?: boolean;
+}
 
 export default function UmkmProductsPage() {
-    const [products, setProducts] = useState<any[]>([]);
+    const [products, setProducts] = useState<UmkmProductItem[]>([]);
     const [loading, setLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [selectedProduct, setSelectedProduct] = useState<any | null>(null);
+    const [selectedProduct, setSelectedProduct] = useState<UmkmProductItem | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedStatus, setSelectedStatus] = useState('ALL');
 
@@ -23,9 +34,9 @@ export default function UmkmProductsPage() {
             setLoading(true);
             const res = await apiClient.get('/umkm/products');
             setProducts(res.data.data || res.data || []);
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error("Error fetching products:", error);
-            if (error.response?.status === 401) {
+            if (isAxiosError(error) && error.response?.status === 401) {
                 toast.error('Sesi habis atau belum login. Silakan login kembali.');
             } else {
                 setProducts([]);
@@ -36,7 +47,30 @@ export default function UmkmProductsPage() {
     };
 
     useEffect(() => {
-        fetchProducts();
+        let cancelled = false;
+
+        const loadProducts = async () => {
+            try {
+                const res = await apiClient.get<{ data?: UmkmProductItem[] } | UmkmProductItem[]>('/umkm/products');
+                const data = Array.isArray(res.data) ? res.data : (res.data.data || []);
+                if (!cancelled) setProducts(data);
+            } catch (error: unknown) {
+                if (!cancelled) {
+                    if (isAxiosError(error) && error.response?.status === 401) {
+                        toast.error('Sesi habis atau belum login. Silakan login kembali.');
+                    } else {
+                        setProducts([]);
+                    }
+                }
+            } finally {
+                if (!cancelled) setLoading(false);
+            }
+        };
+
+        void loadProducts();
+        return () => {
+            cancelled = true;
+        };
     }, []);
 
     const handleDelete = async (id: number) => {
@@ -46,12 +80,12 @@ export default function UmkmProductsPage() {
             await apiClient.delete(`/umkm/products/${id}`);
             toast.success('Produk berhasil dihapus.');
             fetchProducts();
-        } catch (error) {
+        } catch {
             toast.error('Gagal menghapus produk.');
         }
     };
 
-    const handleEdit = (product: any) => {
+    const handleEdit = (product: UmkmProductItem) => {
         setSelectedProduct(product);
         setIsModalOpen(true);
     };

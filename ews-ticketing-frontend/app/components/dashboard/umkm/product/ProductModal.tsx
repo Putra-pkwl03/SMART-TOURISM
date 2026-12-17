@@ -1,17 +1,34 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { isAxiosError } from 'axios';
 import { X, Loader2, Tag, DollarSign, Package, FileText, Sparkles } from 'lucide-react';
 import { apiClient } from '@/app/lib/axios';
 import { getBackendUrl } from '@/app/lib/backend-url';
 import { toast } from 'sonner';
 import ProductImageUploader from './ProductImageUploader';
 
+interface ProductImage {
+    id: number;
+    image_path?: string;
+}
+
+interface EditableProduct {
+    id: number;
+    name?: string;
+    description?: string;
+    price?: number;
+    initial_stock?: number;
+    stock?: number;
+    umkm_share_amount?: number;
+    images?: ProductImage[];
+}
+
 interface ProductModalProps {
     isOpen: boolean;
     onClose: () => void;
     onSuccess: () => void;
-    productToEdit?: any | null;
+    productToEdit?: EditableProduct | null;
 }
 
 export default function ProductModal({ isOpen, onClose, onSuccess, productToEdit }: ProductModalProps) {
@@ -26,38 +43,25 @@ export default function ProductModal({ isOpen, onClose, onSuccess, productToEdit
     const [imagePreviews, setImagePreviews] = useState<string[]>([]);
     const [removedImageIds, setRemovedImageIds] = useState<number[]>([]);
 
-    useEffect(() => {
-        if (productToEdit) {
-            setName(productToEdit.name || '');
-            setDescription(productToEdit.description || '');
-            setPrice(productToEdit.price || '');
-            // Saat edit, ambil initial_stock jika ada, fallback ke stock berjalan
-            setInitialStock(productToEdit.initial_stock || productToEdit.stock || '');
-            setUmkmShareAmount(productToEdit.umkm_share_amount || '');
-            
-            if (productToEdit.images && productToEdit.images.length > 0) {
-                const BACKEND_URL = getBackendUrl();
-                const existingPreviews = productToEdit.images.map(
-                    (img: any) => `${BACKEND_URL}/storage/${img.image_path}`
-                );
-                setImagePreviews(existingPreviews);
-            } else {
-                setImagePreviews([]);
-            }
-            
-            setImageFiles([]);
-            setRemovedImageIds([]);
+    const [previousProduct, setPreviousProduct] = useState(productToEdit);
+    if (previousProduct !== productToEdit) {
+        setPreviousProduct(productToEdit);
+        setName(productToEdit?.name || '');
+        setDescription(productToEdit?.description || '');
+        setPrice(productToEdit?.price?.toString() || '');
+        setInitialStock((productToEdit?.initial_stock ?? productToEdit?.stock)?.toString() || '');
+        setUmkmShareAmount(productToEdit?.umkm_share_amount?.toString() || '');
+
+        if (productToEdit?.images?.length) {
+            const BACKEND_URL = getBackendUrl();
+            setImagePreviews(productToEdit.images.map((img) => `${BACKEND_URL}/storage/${img.image_path}`));
         } else {
-            setName('');
-            setDescription('');
-            setPrice('');
-            setInitialStock('');
-            setUmkmShareAmount('');
-            setImageFiles([]);
             setImagePreviews([]);
-            setRemovedImageIds([]);
         }
-    }, [productToEdit, isOpen]);
+
+        setImageFiles([]);
+        setRemovedImageIds([]);
+    }
 
     const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (!e.target.files) return;
@@ -122,9 +126,12 @@ export default function ProductModal({ isOpen, onClose, onSuccess, productToEdit
             }
             onSuccess();
             onClose();
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error("Error:", error);
-            toast.error(error.response?.data?.message || 'Gagal menyimpan produk.');
+            const message = isAxiosError<{ message?: string }>(error)
+                ? error.response?.data?.message
+                : undefined;
+            toast.error(message || 'Gagal menyimpan produk.');
         } finally {
             setLoading(false);
         }

@@ -25,6 +25,200 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+@keyframes hero-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-enter {
+  animation: hero-rise-in 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.hero-enter-delay {
+  animation-delay: 160ms;
+}
+
+.auth-entrance-stage {
+  position: relative;
+  display: grid;
+  width: 100%;
+  max-width: 72rem;
+  min-height: 32rem;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.auth-entrance-copy {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  transition: width 1050ms cubic-bezier(0.16, 1, 0.3, 1), text-align 700ms ease;
+}
+
+.auth-entrance-copy-inner {
+  width: 100%;
+  transition: transform 1050ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.auth-entrance-location,
+.auth-entrance-description,
+.auth-entrance-signoff {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px);
+  transition: opacity 550ms ease, transform 700ms cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 700ms;
+}
+
+.auth-entrance-stage[data-phase='writing'] .auth-entrance-location,
+.auth-entrance-stage[data-phase='writing'] .auth-entrance-description,
+.auth-entrance-stage[data-phase='writing'] .auth-entrance-signoff {
+  display: none;
+}
+
+.auth-entrance-stage[data-phase='writing'] .auth-entrance-title {
+  width: 100%;
+  margin-top: 0;
+  text-align: center;
+}
+
+.auth-entrance-stage[data-phase='split'] .auth-entrance-copy {
+  left: 0;
+  width: calc(45% - 0.75rem);
+  align-items: flex-start;
+  text-align: left;
+}
+
+.auth-entrance-stage[data-phase='split'] .auth-entrance-location,
+.auth-entrance-stage[data-phase='split'] .auth-entrance-description,
+.auth-entrance-stage[data-phase='split'] .auth-entrance-signoff {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  transition-delay: 140ms;
+}
+
+.auth-entrance-pen {
+  transition: opacity 350ms ease, transform 180ms ease-out;
+}
+
+.auth-entrance-form {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: calc(55% - 0.75rem);
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(42px, -50%);
+  transition: opacity 700ms ease, transform 1050ms cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 1050ms;
+}
+
+.auth-entrance-stage[data-phase='split'] .auth-entrance-form {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(0, -50%);
+  transition-delay: 120ms, 0ms, 0ms;
+}
+
+@media (max-width: 1023px) {
+  .auth-entrance-stage {
+    display: flex;
+    min-height: 32rem;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1.5rem;
+  }
+
+  .auth-entrance-copy {
+    width: calc(100% - 1rem);
+  }
+
+  .auth-entrance-stage[data-phase='writing'] .auth-entrance-copy {
+    left: 0;
+    width: 100%;
+  }
+
+  .auth-entrance-stage[data-phase='split'] .auth-entrance-copy {
+    position: relative;
+    inset: auto;
+    top: auto;
+    left: auto;
+    width: 100%;
+    height: auto;
+    align-items: flex-start;
+    justify-content: center;
+    transform: translate(0, 0);
+    text-align: left;
+  }
+
+  .auth-entrance-stage[data-phase='split'] .auth-entrance-copy-inner {
+    max-width: 38rem;
+  }
+
+  .auth-entrance-location {
+    justify-content: inherit;
+  }
+
+  .auth-entrance-form {
+    position: absolute;
+    top: calc(50% + 12rem);
+    right: 0;
+    width: 100%;
+    transform: translateY(28px);
+  }
+
+  .auth-entrance-stage[data-phase='split'] .auth-entrance-form {
+    position: relative;
+    top: auto;
+    right: auto;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-entrance-copy,
+  .auth-entrance-copy-inner,
+  .auth-entrance-description,
+  .auth-entrance-signoff,
+  .auth-entrance-pen,
+  .auth-entrance-form {
+    transition: none !important;
+  }
+}
+
+#public-home [data-home-reveal] {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 650ms cubic-bezier(0.2, 0.7, 0.2, 1), transform 650ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+#public-home [data-home-reveal].is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-enter {
+    animation: none;
+  }
+
+  #public-home [data-home-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+}
+
 /* Pengaturan Cetak PDF agar Gambar, Warna Asli & Bentuk Kotak Keluar Sempurna */
 @media print {
   @page {

@@ -6,6 +6,7 @@ import { Search } from 'lucide-react';
 import PublicNavbar from '@/app/components/public/PublicNavbar';
 import PublicFooter from '@/app/components/public/PublicFooter';
 import DestinationCatalog from '@/app/components/public/DestinationCatalog';
+import CatalogPagination from '@/app/components/public/CatalogPagination';
 import CatalogImageHero from '@/app/components/public/CatalogImageHero';
 import { getBackendUrl } from '@/app/lib/backend-url';
 import { apiClient } from '@/app/lib/axios';
@@ -30,9 +31,12 @@ interface DestinationItem {
 }
 
 export default function DestinationsPage() {
+    const pageSize = 9;
     const [destinations, setDestinations] = useState<DestinationItem[]>([]);
+    const [totalDestinations, setTotalDestinations] = useState(0);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
+    const [currentPage, setCurrentPage] = useState(1);
     const backendUrl = getBackendUrl();
     const imageSlides = useMemo(() => {
         const seen = new Set<string>();
@@ -52,18 +56,22 @@ export default function DestinationsPage() {
             });
         });
     }, [backendUrl, destinations]);
-    const filteredDestinations = destinations.filter((destination) => {
-        const query = search.trim().toLocaleLowerCase('id-ID');
-        return !query || [destination.name, destination.location, destination.description]
-            .some((value) => value?.toLocaleLowerCase('id-ID').includes(query));
-    });
-
     useEffect(() => {
         let isActive = true;
         const timeoutId = window.setTimeout(() => {
-            apiClient.get<DestinationItem[]>('/destinations')
+            setLoading(true);
+            apiClient.get<{
+                data: DestinationItem[];
+                pagination: { current_page: number; total: number };
+            }>('/destinations', {
+                params: { page: currentPage, per_page: pageSize, search: search.trim() || undefined },
+            })
                 .then((response) => {
-                    if (isActive) setDestinations(response.data);
+                    if (isActive) {
+                        setDestinations(response.data.data);
+                        setTotalDestinations(response.data.pagination.total);
+                        setCurrentPage(response.data.pagination.current_page);
+                    }
                 })
                 .catch((error: unknown) => {
                     console.error('Gagal memuat semua destinasi:', error);
@@ -72,13 +80,18 @@ export default function DestinationsPage() {
                 .finally(() => {
                     if (isActive) setLoading(false);
                 });
-        }, 0);
+        }, 250);
 
         return () => {
             isActive = false;
             window.clearTimeout(timeoutId);
         };
-    }, []);
+    }, [currentPage, pageSize, search]);
+
+    const handleSearchChange = (value: string) => {
+        setSearch(value);
+        setCurrentPage(1);
+    };
 
     return (
         <div className="min-h-screen bg-slate-50 text-slate-800">
@@ -89,26 +102,36 @@ export default function DestinationsPage() {
                     eyebrow="Jelajahi Ngoro-oro"
                     title="Destinasi Wisata"
                     description="Temukan pesona alam, pengalaman budaya, dan paket wisata unggulan di sekitar Ngoro-oro."
-                    itemCount={destinations.length}
+                    itemCount={totalDestinations}
                     countLabel="destinasi tersedia"
                     slides={imageSlides}
                     search={search}
-                    onSearchChange={setSearch}
+                    onSearchChange={handleSearchChange}
                     searchPlaceholder="Cari nama atau lokasi destinasi..."
                     searchLabel="Cari destinasi wisata"
                 />
                 <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
                     <p className="mb-5 text-sm font-semibold text-slate-600">
-                        {loading ? 'Memuat destinasi...' : `Menampilkan ${filteredDestinations.length} dari ${destinations.length} destinasi`}
+                        {loading ? 'Memuat destinasi...' : `${totalDestinations} destinasi tersedia`}
                     </p>
-                    {!loading && search.trim() && filteredDestinations.length === 0 ? (
+                    {!loading && search.trim() && destinations.length === 0 ? (
                         <div className="rounded-3xl border border-dashed border-slate-200 bg-white px-6 py-16 text-center">
                             <Search className="mx-auto h-10 w-10 text-slate-300" />
                             <h2 className="mt-4 text-lg font-bold text-slate-800">Destinasi tidak ditemukan</h2>
                             <p className="mt-1 text-sm text-slate-500">Coba gunakan kata kunci yang berbeda.</p>
                         </div>
                     ) : (
-                        <DestinationCatalog destinations={filteredDestinations} loading={loading} />
+                        <>
+                            <DestinationCatalog destinations={destinations} loading={loading} />
+                            {!loading && (
+                                <CatalogPagination
+                                    currentPage={currentPage}
+                                    pageSize={pageSize}
+                                    totalItems={totalDestinations}
+                                    onPageChange={setCurrentPage}
+                                />
+                            )}
+                        </>
                     )}
                 </div>
             </main>

@@ -2,8 +2,15 @@
 
 import { CheckCircle2, QrCode } from 'lucide-react';
 
+interface BookedTicket {
+    ticket_code: string;
+    total_price?: number;
+    destination?: { name?: string };
+    visitor_count?: number;
+}
+
 interface BookingSuccessModalProps {
-    bookedTicket: any;
+    bookedTicket: BookedTicket;
     onClose: () => void;
 }
 

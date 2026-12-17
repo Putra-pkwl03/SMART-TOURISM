@@ -2,18 +2,43 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Package, ChevronDown, ChevronUp, Calendar, User, Ticket, CreditCard, MapPin, CheckCircle2, Clock } from 'lucide-react';
+import { Package, ChevronDown, ChevronUp, Calendar, User, Ticket, CreditCard, MapPin, CheckCircle2, Clock, ChevronLeft, ChevronRight } from 'lucide-react';
 import { getBackendUrl } from '@/app/lib/backend-url';
 import { SkeletonTable } from '@/app/components/dashboard/shared/DashboardSkeleton';
 
+interface ConsignmentRecord {
+    id: number;
+    ticket_id: number;
+    qty: number;
+    total_umkm_income: number;
+    total_pokdarwis_income: number;
+    status: 'pending' | 'paid';
+    settled_at?: string;
+    notes?: string;
+    created_at: string;
+    ticket?: { ticket_code: string; visit_date: string; visitor_count?: number; destination?: { name?: string; images?: { image_url?: string; image_path?: string }[] }; user?: { name: string } };
+    umkm_product?: { id?: number; name: string; price: number; umkm_share_amount: number; images?: { image_url?: string; image_path?: string }[] };
+}
+
+interface PaginationInfo {
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+    from: number | null;
+    to: number | null;
+}
+
 interface ConsignmentTableProps {
-    consignments: any[];
+    consignments: ConsignmentRecord[];
     loading: boolean;
     formatRupiah: (val: number) => string;
     onMarkAsPaid?: (ids: number[]) => void;
+    pagination?: PaginationInfo | null;
+    onPageChange?: (page: number) => void;
 }
 
-export default function ConsignmentTable({ consignments, loading, formatRupiah, onMarkAsPaid }: ConsignmentTableProps) {
+export default function ConsignmentTable({ consignments, loading, formatRupiah, onMarkAsPaid, pagination, onPageChange }: ConsignmentTableProps) {
     const [expandedRowId, setExpandedRowId] = useState<number | null>(null);
     const BACKEND_URL = getBackendUrl();
 
@@ -231,6 +256,23 @@ export default function ConsignmentTable({ consignments, loading, formatRupiah, 
                     </tbody>
                 </table>
             </div>
+            {pagination && (
+                <div className="flex flex-col sm:flex-row items-center justify-between px-5 py-4 border-t border-slate-100 gap-3 text-xs text-slate-500">
+                    <span>{pagination.from && pagination.to ? `Menampilkan ${pagination.from}-${pagination.to} dari ${pagination.total} transaksi` : `Menampilkan ${consignments.length} transaksi`}</span>
+                    <div className="flex items-center gap-1.5">
+                        <button type="button" onClick={() => onPageChange?.(pagination.current_page - 1)} disabled={pagination.current_page <= 1} className="p-2 rounded-xl bg-white border border-slate-200 disabled:opacity-50" aria-label="Halaman sebelumnya"><ChevronLeft className="w-4 h-4" /></button>
+                        {Array.from({ length: pagination.last_page }, (_, index) => index + 1)
+                            .filter(pageNumber => pageNumber === 1 || pageNumber === pagination.last_page || Math.abs(pageNumber - pagination.current_page) <= 1)
+                            .map((pageNumber, index, visiblePages) => (
+                                <React.Fragment key={pageNumber}>
+                                    {index > 0 && pageNumber - visiblePages[index - 1] > 1 && <span>...</span>}
+                                    <button type="button" onClick={() => onPageChange?.(pageNumber)} className={`min-w-9 px-3 py-2 rounded-xl font-bold ${pageNumber === pagination.current_page ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200'}`}>{pageNumber}</button>
+                                </React.Fragment>
+                            ))}
+                        <button type="button" onClick={() => onPageChange?.(pagination.current_page + 1)} disabled={pagination.current_page >= pagination.last_page} className="p-2 rounded-xl bg-white border border-slate-200 disabled:opacity-50" aria-label="Halaman berikutnya"><ChevronRight className="w-4 h-4" /></button>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

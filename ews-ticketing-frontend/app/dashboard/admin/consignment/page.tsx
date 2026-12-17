@@ -1,11 +1,11 @@
 // app/dashboard/consignment/page.tsx
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useEffectEvent } from 'react';
 import { PieChart, CheckCircle2, FileDown } from 'lucide-react'; 
 import { toast } from 'sonner';
 import { apiClient } from '@/app/lib/axios';
-import { getBackendUrl } from '@/app/lib/backend-url'; 
+
 
 import ConsignmentStats from '@/app/components/dashboard/admin/consignment/ConsignmentStats';
 import ConsignmentToolbar from '@/app/components/dashboard/admin/consignment/ConsignmentToolbar';
@@ -13,6 +13,15 @@ import ConsignmentTable from '@/app/components/dashboard/admin/consignment/Consi
 import ConsignmentChart from '@/app/components/dashboard/admin/consignment/ConsignmentChart';
 import ConfirmSettlementModal from '@/app/components/dashboard/admin/consignment/ConfirmSettlementModal';
 import { ConsignmentAnalyticsSkeleton, SkeletonStats, SkeletonTable } from '@/app/components/dashboard/shared/DashboardSkeleton';
+
+interface PaginationInfo {
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+    from: number | null;
+    to: number | null;
+}
 
 interface ConsignmentItem {
     id: number;
@@ -37,12 +46,14 @@ interface ConsignmentItem {
         name: string;
         price: number;
         umkm_share_amount: number;
-        images?: any[];
+        images?: { id: number; image_url?: string; image_path?: string }[];
     };
 }
 
 export default function ConsignmentPage() {
     const [consignments, setConsignments] = useState<ConsignmentItem[]>([]);
+    const [pagination, setPagination] = useState<PaginationInfo | null>(null);
+    const [page, setPage] = useState(1);
     const [summary, setSummary] = useState({
         overall_umkm_income: 0,
         overall_pokdarwis_income: 0,
@@ -70,7 +81,7 @@ export default function ConsignmentPage() {
     const [selectedMonth, setSelectedMonth] = useState(1);
     const [selectedYear, setSelectedYear] = useState(0);
 
-    const fetchConsignments = async () => {
+    const fetchConsignments = async (targetPage = page) => {
         try {
             setLoading(true);
             const response = await apiClient.get('/admin/consignments', {
@@ -80,16 +91,19 @@ export default function ConsignmentPage() {
                     month: selectedMonth,
                     year: selectedYear,
                     search: searchQuery,
+                    page: targetPage,
+                    per_page: 10,
                 }
             });
             setConsignments(response.data.data || []);
+            setPagination(response.data.pagination || null);
             setSummary(response.data.summary || { 
                 overall_umkm_income: 0, 
                 overall_pokdarwis_income: 0,
                 total_paid_umkm: 0,
                 total_unpaid_umkm: 0
             });
-        } catch (error) {
+        } catch {
             toast.error('Gagal memuat data konsinyasi dari server.');
         } finally {
             setLoading(false);
@@ -105,13 +119,15 @@ export default function ConsignmentPage() {
         return () => window.clearTimeout(timeoutId);
     }, []);
 
+    const fetchConsignmentsEvent = useEffectEvent(fetchConsignments);
+
     useEffect(() => {
         if (!selectedYear) return;
         const timeoutId = window.setTimeout(() => {
-            void fetchConsignments();
+            void fetchConsignmentsEvent();
         }, 0);
         return () => window.clearTimeout(timeoutId);
-    }, [selectedProductFilter, selectedStatusFilter, selectedMonth, selectedYear]);
+    }, [selectedProductFilter, selectedStatusFilter, selectedMonth, selectedYear, page]);
 
     if (!selectedYear) {
         return (
@@ -153,7 +169,7 @@ export default function ConsignmentPage() {
             toast.success('Status pencairan dana konsinyasi berhasil diperbarui menjadi LUNAS.');
             setIsConfirmModalOpen(false);
             fetchConsignments();
-        } catch (error) {
+        } catch {
             toast.error('Gagal memperbarui status pencairan.');
         } finally {
             setActionLoading(false);
@@ -212,7 +228,7 @@ export default function ConsignmentPage() {
             
             toast.dismiss('pdf-loading');
             toast.success('Berita acara PDF berhasil diunduh!');
-        } catch (error) {
+        } catch {
             toast.dismiss('pdf-loading');
             toast.error('Gagal mengunduh PDF. Pastikan Anda memiliki hak akses.');
         }
@@ -296,15 +312,15 @@ export default function ConsignmentPage() {
             {/* Toolbar Search & Filter */}
             <ConsignmentToolbar 
                 searchQuery={searchQuery}
-                setSearchQuery={setSearchQuery}
+                setSearchQuery={(value) => { setSearchQuery(value); setPage(1); }}
                 selectedProductFilter={selectedProductFilter}
-                setSelectedProductFilter={setSelectedProductFilter}
+                setSelectedProductFilter={(value) => { setSelectedProductFilter(value); setPage(1); }}
                 selectedStatusFilter={selectedStatusFilter}
-                setSelectedStatusFilter={setSelectedStatusFilter}
+                setSelectedStatusFilter={(value) => { setSelectedStatusFilter(value); setPage(1); }}
                 selectedMonth={selectedMonth}
-                setSelectedMonth={setSelectedMonth}
+                setSelectedMonth={(value) => { setSelectedMonth(value); setPage(1); }}
                 selectedYear={selectedYear}
-                setSelectedYear={setSelectedYear}
+                setSelectedYear={(value) => { setSelectedYear(value); setPage(1); }}
                 productsList={uniqueProducts}
                 onSearchSubmit={fetchConsignments}
             />
@@ -315,6 +331,8 @@ export default function ConsignmentPage() {
                 loading={loading}
                 formatRupiah={formatRupiah}
                 onMarkAsPaid={handleOpenSingleSettlement}
+                pagination={pagination}
+                onPageChange={setPage}
             />
 
             {/* Modal Konfirmasi Pencairan Terpadu */}

@@ -12,6 +12,44 @@ import PublicFooter from '@/app/components/public/PublicFooter';
 import TicketBookingForm from '@/app/components/public/TicketBookingForm';
 import PaymentModal from '@/app/components/public/PaymentModal';
 import SuccessTicketModal from '@/app/components/public/SuccessTicketModal';
+import { isAxiosError } from 'axios';
+
+interface DestinationImageApi {
+    id: number;
+    image_url?: string;
+    image_path?: string;
+}
+
+interface UmkmProductApi {
+    id: number;
+    name: string;
+    price?: number;
+    image?: string;
+    image_url?: string;
+    image_path?: string;
+    images?: (DestinationImageApi & { is_primary?: boolean })[];
+}
+
+interface DestinationDetailApi {
+    id: number;
+    name: string;
+    ticket_price: number;
+    description?: string;
+    location?: string;
+    image_url?: string;
+    image_path?: string;
+    images?: DestinationImageApi[];
+    umkm_products?: UmkmProductApi[];
+    umkmProducts?: UmkmProductApi[];
+    is_active?: boolean;
+}
+
+interface CreatedTicketData {
+    id: number;
+    ticket_code: string;
+    destination?: { name?: string };
+    visitor_count?: number;
+}
 
 function DestinationDetailContent() {
     const params = useParams();
@@ -19,7 +57,7 @@ function DestinationDetailContent() {
     const router = useRouter();
     const id = params.id;
 
-    const [destination, setDestination] = useState<any>(null);
+    const [destination, setDestination] = useState<DestinationDetailApi | null>(null);
     const [loading, setLoading] = useState(true);
     
     const [ticketCount, setTicketCount] = useState<number>(
@@ -29,40 +67,37 @@ function DestinationDetailContent() {
         searchParams.get('date') || ''
     );
 
-    useEffect(() => {
-        const dateParam = searchParams.get('date');
-        const visitorsParam = searchParams.get('visitors');
 
-        if (dateParam) setVisitDate(dateParam);
-        if (visitorsParam) setTicketCount(Number(visitorsParam));
-    }, [searchParams]);
 
     const [activeImageIndex, setActiveImageIndex] = useState(0);
 
     const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
     const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
-    const [createdTicketData, setCreatedTicketData] = useState<any>(null);
+    const [createdTicketData, setCreatedTicketData] = useState<CreatedTicketData | null>(null);
     const [submitting, setSubmitting] = useState(false);
 
     const BACKEND_URL = getBackendUrl();
 
     useEffect(() => {
-        if (id) {
-            fetchDetail();
-        }
-    }, [id]);
+        if (!id) return;
 
-    const fetchDetail = async () => {
-        try {
-            setLoading(true);
-            const res = await apiClient.get(`/destinations/${id}`);
-            setDestination(res.data);
-        } catch (error) {
-            toast.error('Gagal memuat detail destinasi.');
-        } finally {
-            setLoading(false);
-        }
-    };
+        let cancelled = false;
+        const loadDetail = async () => {
+            try {
+                const res = await apiClient.get<DestinationDetailApi>(`/destinations/${id}`);
+                if (!cancelled) setDestination(res.data);
+            } catch {
+                if (!cancelled) toast.error('Gagal memuat detail destinasi.');
+            } finally {
+                if (!cancelled) setLoading(false);
+            }
+        };
+
+        void loadDetail();
+        return () => {
+            cancelled = true;
+        };
+    }, [id]);
 
     const handleOpenPaymentModal = (e: React.FormEvent) => {
         e.preventDefault();
@@ -84,6 +119,8 @@ function DestinationDetailContent() {
     };
 
     const handleConfirmPayment = async (selectedMethod: string, proofFile: File) => {
+        if (!destination) return;
+
         try {
             setSubmitting(true);
             const formData = new FormData();
@@ -96,7 +133,7 @@ function DestinationDetailContent() {
             // Menyertakan data produk UMKM bundling (jika ada)
             const linkedProducts = destination.umkm_products || destination.umkmProducts || [];
             if (linkedProducts.length > 0) {
-                linkedProducts.forEach((prod: any, index: number) => {
+                linkedProducts.forEach((prod: UmkmProductApi, index: number) => {
                     // Sesuaikan kuantitas bundling: 
                     // Jika 1 paket bundling berlaku untuk setiap tiket, gunakan (1 * ticketCount).
                     // Jika paket bersifat tetap per transaksi, cukup gunakan nilai tetap (misal: 1).
@@ -118,13 +155,16 @@ function DestinationDetailContent() {
             setCreatedTicketData(res.data.data);
             setIsPaymentModalOpen(false);
             setIsSuccessModalOpen(true);
-        } catch (error: any) {
-            console.error('Error detail:', error.response?.data);
-            if (error.response?.status === 401) {
+        } catch (error: unknown) {
+            console.error('Error detail:', error);
+            if (isAxiosError<{ message?: string }>(error) && error.response?.status === 401) {
                 toast.error('Sesi Anda telah berakhir, silakan login kembali.');
                 router.push('/auth/users/login');
             } else {
-                toast.error(error.response?.data?.message || 'Gagal mengirim pesanan tiket.');
+                const message = isAxiosError<{ message?: string }>(error)
+                    ? error.response?.data?.message
+                    : undefined;
+                toast.error(message || 'Gagal mengirim pesanan tiket.');
             }
         } finally {
             setSubmitting(false);
@@ -158,10 +198,10 @@ function DestinationDetailContent() {
         return `${BACKEND_URL}${finalPath}`;
     };
 
-    const getProductImageUrl = (prod: any) => {
+    const getProductImageUrl = (prod: UmkmProductApi) => {
         if (!prod) return '';
         if (prod.images && Array.isArray(prod.images) && prod.images.length > 0) {
-            const primaryImg = prod.images.find((img: any) => img.is_primary) || prod.images[0];
+            const primaryImg = prod.images.find((img) => img.is_primary) || prod.images[0];
             const rawPath = primaryImg.image_url || primaryImg.image_path || '';
             if (rawPath) return getFullImageUrl(rawPath);
         }
@@ -176,7 +216,7 @@ function DestinationDetailContent() {
         slides.push({ type: 'destination', url: getFullImageUrl(destination.image_url), title: destination.name });
     }
     if (destination.images && Array.isArray(destination.images)) {
-        destination.images.forEach((img: any) => {
+        destination.images.forEach((img) => {
             const formattedUrl = getFullImageUrl(img.image_url);
             if (formattedUrl && !slides.some(s => s.url === formattedUrl)) {
                 slides.push({ type: 'destination', url: formattedUrl, title: destination.name });
@@ -192,7 +232,7 @@ function DestinationDetailContent() {
     const isBundling = totalUmkmProducts > 0;
 
     if (totalUmkmProducts > 0) {
-        umkmProductsList.forEach((prod: any) => {
+        umkmProductsList.forEach((prod: UmkmProductApi) => {
             const prodImg = getProductImageUrl(prod);
             if (prodImg) {
                 slides.push({ 
@@ -299,7 +339,7 @@ function DestinationDetailContent() {
                             setTicketCount={setTicketCount}
                             visitDate={visitDate}
                             setVisitDate={setVisitDate}
-                            isActive={destination.is_active}
+                            isActive={destination.is_active ?? true}
                             onSubmit={handleOpenPaymentModal}
                             totalPrice={totalPrice}
                         />

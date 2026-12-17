@@ -8,17 +8,14 @@ import {
     MapPin, 
     Ticket, 
     Activity, 
-    AlertTriangle, 
     PieChart, 
-    Settings, 
     LogOut,
     ShieldCheck,
     X,
     QrCode as ScanIcon,
     Package,
     ShoppingBag,
-    ShoppingCart,
-    DollarSign
+    ShoppingCart
 } from 'lucide-react';
 import { apiClient } from '@/app/lib/axios';
 import { clearAuthSession } from '@/app/lib/auth-session';

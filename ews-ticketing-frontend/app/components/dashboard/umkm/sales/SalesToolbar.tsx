@@ -1,6 +1,6 @@
 'use client';
 
-import { Search, Filter, Calendar, RotateCcw } from 'lucide-react';
+import { Search, Calendar, RotateCcw } from 'lucide-react';
 
 interface SalesToolbarProps {
     searchQuery: string;

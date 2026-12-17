@@ -65,7 +65,13 @@ export default function DestinationFormContent({
     selectedProductIds = [],
     setSelectedProductIds = () => {},
 }: DestinationFormContentProps) {
-    const [availableProducts, setAvailableProducts] = useState<any[]>([]);
+    interface AvailableBundlingProduct {
+        id: number;
+        name: string;
+        price?: number;
+    }
+
+    const [availableProducts, setAvailableProducts] = useState<AvailableBundlingProduct[]>([]);
 
     useEffect(() => {
         const fetchProducts = async () => {

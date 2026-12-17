@@ -7,15 +7,63 @@ use App\Models\Destination;
 use App\Models\TicketItem;
 use App\Models\UmkmProduct;
 use Illuminate\Http\Request;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class TicketController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $tickets = Ticket::with(['destination.images', 'user', 'ticketItems.umkmProduct'])->latest()->get();
-        return response()->json($tickets);
+        $perPage = min(max((int) $request->integer('per_page', 10), 1), 100);
+
+        $query = Ticket::with(['destination.images', 'user', 'ticketItems.umkmProduct'])
+            ->latest();
+
+        if ($search = trim((string) $request->query('search', ''))) {
+            $query->where(function ($builder) use ($search) {
+                $builder->where('ticket_code', 'like', "%{$search}%")
+                    ->orWhereHas('destination', function ($destinationQuery) use ($search) {
+                        $destinationQuery->where('name', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('user', function ($userQuery) use ($search) {
+                        $userQuery->where('name', 'like', "%{$search}%")
+                            ->orWhere('email', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        if ($status = $request->query('status')) {
+            $query->where('payment_status', $status);
+        }
+
+        if ($paymentMethod = $request->query('payment_method')) {
+            $query->where('payment_method', $paymentMethod);
+        }
+
+        if (Schema::hasColumn('tickets', 'created_at')) {
+            match ($request->query('date')) {
+                'today' => $query->whereDate('created_at', now()->toDateString()),
+                'this_week' => $query->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()]),
+                'this_month' => $query->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()]),
+                default => null,
+            };
+        }
+
+        $tickets = $query->paginate($perPage)->withQueryString();
+
+        return response()->json([
+            'data' => $tickets->items(),
+            'pagination' => [
+                'current_page' => $tickets->currentPage(),
+                'last_page' => max(1, $tickets->lastPage()),
+                'per_page' => $tickets->perPage(),
+                'total' => $tickets->total(),
+                'from' => $tickets->firstItem(),
+                'to' => $tickets->lastItem(),
+            ],
+        ]);
     }
 
     // 2. Pemesanan Tiket Paket Bundling All-In
@@ -93,40 +141,71 @@ class TicketController extends Controller
             'ticket_code' => 'required|string'
         ]);
 
-        $ticket = Ticket::with(['destination', 'ticketItems.umkmProduct'])
-            ->where('ticket_code', $validated['ticket_code'])
-            ->first();
+        return DB::transaction(function () use ($validated, $request) {
+            $ticket = Ticket::with(['destination', 'ticketItems.umkmProduct'])
+                ->where('ticket_code', $validated['ticket_code'])
+                ->lockForUpdate()
+                ->first();
 
-        if (!$ticket) {
-            return response()->json(['message' => 'Kode tiket tidak valid atau tidak ditemukan.'], 404);
-        }
+            if (!$ticket) {
+                return response()->json(['message' => 'Kode tiket tidak valid atau tidak ditemukan.'], 404);
+            }
 
-        if ($ticket->ticket_status === 'used') {
+            if ($ticket->ticket_status === 'used') {
+                return response()->json([
+                    'message' => 'Peringatan: Tiket ini sudah digunakan sebelumnya (Duplikasi ditolak!).'
+                ], 422);
+            }
+
+            if ($ticket->ticket_status === 'expired') {
+                return response()->json(['message' => 'Tiket telah kedaluwarsa.'], 422);
+            }
+
+            if ($ticket->payment_status !== 'paid') {
+                return response()->json([
+                    'message' => 'Tiket belum diverifikasi pembayarannya oleh Admin.'
+                ], 422);
+            }
+
+            foreach ($ticket->ticketItems->groupBy('umkm_product_id') as $items) {
+                $item = $items->first();
+                $product = $item->umkmProduct;
+
+                if (!$product) {
+                    continue;
+                }
+
+                $quantity = (int) $items->sum('quantity');
+                $recordedQuantity = (int) $ticket->consignmentSettlements()
+                    ->where('umkm_product_id', $product->id)
+                    ->sum('qty');
+                $missingQuantity = $quantity - $recordedQuantity;
+
+                if ($missingQuantity <= 0) {
+                    continue;
+                }
+
+                $totalUmkmIncome = ($product->umkm_share_amount ?? 0) * $missingQuantity;
+
+                $ticket->consignmentSettlements()->create([
+                    'umkm_product_id' => $product->id,
+                    'qty' => $missingQuantity,
+                    'total_umkm_income' => $totalUmkmIncome,
+                    'total_pokdarwis_income' => max(0, $ticket->total_price - $totalUmkmIncome),
+                ]);
+            }
+
+            $ticket->update([
+                'ticket_status' => 'used',
+                'used_at' => now(),
+                'validated_by' => $request->user()?->id,
+            ]);
+
             return response()->json([
-                'message' => 'Peringatan: Tiket ini sudah digunakan sebelumnya (Duplikasi ditolak!).'
-            ], 422);
-        }
-
-        if ($ticket->ticket_status === 'expired') {
-            return response()->json(['message' => 'Tiket telah kedaluwarsa.'], 422);
-        }
-
-        if ($ticket->payment_status !== 'paid') {
-            return response()->json([
-                'message' => 'Tiket belum diverifikasi pembayarannya oleh Admin.'
-            ], 422);
-        }
-
-        $ticket->update([
-            'ticket_status' => 'used',
-            'used_at' => now(),
-            'validated_by' => $request->user()?->id,
-        ]);
-
-        return response()->json([
-            'message' => 'Tiket sah! Silakan izinkan pengunjung masuk.',
-            'data' => $ticket
-        ]);
+                'message' => 'Tiket sah! Silakan izinkan pengunjung masuk.',
+                'data' => $ticket->load('consignmentSettlements')
+            ]);
+        });
     }
 
     public function userHistory(Request $request)
@@ -159,7 +238,9 @@ class TicketController extends Controller
 
                 if ($product) {
                     if ($product->stock < $item->quantity) {
-                        throw new \Exception("Gagal menyetujui: Stok produk '{$product->name}' sisa {$product->stock}, tidak mencukupi untuk pesanan ini.");
+                        throw new HttpResponseException(response()->json([
+                            'message' => "Verifikasi gagal: stok produk '{$product->name}' tidak mencukupi. Sisa stok: {$product->stock}, jumlah pesanan: {$item->quantity}.",
+                        ], 422));
                     }
 
                     // Kurangi stok fisik produk UMKM

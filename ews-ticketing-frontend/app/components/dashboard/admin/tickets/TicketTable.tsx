@@ -3,6 +3,7 @@
 import { Fragment, useState } from 'react';
 import { Eye, CheckCircle2, XCircle, MapPin, Calendar, ChevronDown, ChevronUp, QrCode } from 'lucide-react';
 import { SkeletonTable } from '@/app/components/dashboard/shared/DashboardSkeleton';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface TicketItem {
     id: number;
@@ -23,6 +24,15 @@ interface TicketItem {
     };
 }
 
+interface TicketPagination {
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+    from: number | null;
+    to: number | null;
+}
+
 interface TicketTableProps {
     tickets: TicketItem[];
     loading: boolean;
@@ -30,6 +40,8 @@ interface TicketTableProps {
     onViewProof: (url: string) => void;
     onApprove: (id: number) => void;
     onRejectClick: (id: number) => void;
+    pagination: TicketPagination | null;
+    onPageChange: (page: number) => void;
 }
 
 export default function TicketTable({
@@ -39,6 +51,8 @@ export default function TicketTable({
     onViewProof,
     onApprove,
     onRejectClick,
+    pagination,
+    onPageChange,
 }: TicketTableProps) {
     const [expandedRows, setExpandedRows] = useState<number[]>([]);
 
@@ -256,11 +270,54 @@ export default function TicketTable({
             </div>
 
             <div className="flex flex-col sm:flex-row items-center justify-between px-2 gap-4 text-xs text-slate-500">
-                <span>Menampilkan {tickets.length} dari {tickets.length} data</span>
+                <span>
+                    {pagination?.from && pagination?.to
+                        ? `Menampilkan ${pagination.from}-${pagination.to} dari ${pagination.total} data`
+                        : `Menampilkan ${tickets.length} data`}
+                </span>
                 <div className="flex items-center gap-1.5">
-                    <button className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 transition shadow-sm disabled:opacity-50" disabled>&lt;</button>
-                    <button className="px-3.5 py-2 rounded-xl bg-emerald-600 font-bold text-white shadow-sm">1</button>
-                    <button className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 transition shadow-sm disabled:opacity-50" disabled>&gt;</button>
+                    <button
+                        type="button"
+                        onClick={() => onPageChange((pagination?.current_page || 1) - 1)}
+                        disabled={!pagination || pagination.current_page <= 1}
+                        className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 transition shadow-sm disabled:opacity-50"
+                        aria-label="Halaman sebelumnya"
+                    >
+                        <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    {Array.from({ length: pagination?.last_page || 1 }, (_, index) => index + 1)
+                        .filter(pageNumber => {
+                            const current = pagination?.current_page || 1;
+                            const last = pagination?.last_page || 1;
+                            return pageNumber === 1 || pageNumber === last || Math.abs(pageNumber - current) <= 1;
+                        })
+                        .map((pageNumber, index, visiblePages) => (
+                            <Fragment key={pageNumber}>
+                                {index > 0 && pageNumber - visiblePages[index - 1] > 1 && (
+                                    <span className="px-1">...</span>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={() => onPageChange(pageNumber)}
+                                    className={`min-w-9 px-3.5 py-2 rounded-xl font-bold shadow-sm ${
+                                        pageNumber === pagination?.current_page
+                                            ? 'bg-emerald-600 text-white'
+                                            : 'bg-white border border-slate-200 text-slate-600'
+                                    }`}
+                                >
+                                    {pageNumber}
+                                </button>
+                            </Fragment>
+                        ))}
+                    <button
+                        type="button"
+                        onClick={() => onPageChange((pagination?.current_page || 1) + 1)}
+                        disabled={!pagination || pagination.current_page >= pagination.last_page}
+                        className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 transition shadow-sm disabled:opacity-50"
+                        aria-label="Halaman berikutnya"
+                    >
+                        <ChevronRight className="w-4 h-4" />
+                    </button>
                 </div>
             </div>
         </div>

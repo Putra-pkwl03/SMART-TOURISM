@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Ticket, ArrowLeft, Loader2 } from 'lucide-react';
 import { apiClient } from '@/app/lib/axios';
 import { toast } from 'sonner';
+import { isAxiosError } from 'axios';
 
 import PublicNavbar from '@/app/components/public/PublicNavbar';
 import PublicFooter from '@/app/components/public/PublicFooter';
@@ -34,33 +35,41 @@ export default function TicketHistoryPage() {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        fetchUserTickets();
-    }, []);
+        let cancelled = false;
 
-    const fetchUserTickets = async () => {
-        try {
-            setLoading(true);
-            const token = localStorage.getItem('token') || localStorage.getItem('auth_token');
-            if (!token) {
-                toast.error('Silakan login terlebih dahulu untuk melihat riwayat tiket.');
-                router.push('/auth/users/login');
-                return;
-            }
+        const loadTickets = async () => {
+            try {
+                const token = localStorage.getItem('token') || localStorage.getItem('auth_token');
+                if (!token) {
+                    if (!cancelled) {
+                        toast.error('Silakan login terlebih dahulu untuk melihat riwayat tiket.');
+                        router.push('/auth/users/login');
+                    }
+                    return;
+                }
 
-            const res = await apiClient.get('/user/tickets');
-            setTickets(res.data.data || res.data);
-        } catch (error: any) {
-            console.error(error);
-            if (error.response?.status === 401) {
-                toast.error('Sesi Anda telah berakhir, silakan login kembali.');
-                router.push('/auth/users/login');
-            } else {
-                toast.error('Gagal memuat riwayat e-ticket.');
+                const res = await apiClient.get<{ data?: TicketItem[] } | TicketItem[]>('/user/tickets');
+                const data = Array.isArray(res.data) ? res.data : (res.data.data || []);
+                if (!cancelled) setTickets(data);
+            } catch (error: unknown) {
+                if (!cancelled) {
+                    if (isAxiosError(error) && error.response?.status === 401) {
+                        toast.error('Sesi Anda telah berakhir, silakan login kembali.');
+                        router.push('/auth/users/login');
+                    } else {
+                        toast.error('Gagal memuat riwayat e-ticket.');
+                    }
+                }
+            } finally {
+                if (!cancelled) setLoading(false);
             }
-        } finally {
-            setLoading(false);
-        }
-    };
+        };
+
+        void loadTickets();
+        return () => {
+            cancelled = true;
+        };
+    }, [router]);
 
     return (
         <div className="min-h-screen flex flex-col bg-slate-50">

@@ -6,10 +6,29 @@ import { getBackendUrl } from '@/app/lib/backend-url';
 import StockUpdateModal from './StockUpdateModal';
 import { SkeletonTable } from '@/app/components/dashboard/shared/DashboardSkeleton';
 
+interface ProductImage {
+    id: number;
+    image_path?: string;
+    image_url?: string;
+}
+
+interface ProductItem {
+    id: number;
+    name: string;
+    stock?: number;
+    initial_stock?: number;
+    price?: number;
+    sold_count?: number;
+    is_active?: boolean;
+    umkm_share_amount?: number;
+    description?: string;
+    images?: ProductImage[];
+}
+
 interface ProductTableProps {
-    products: any[];
+    products: ProductItem[];
     loading: boolean;
-    onEdit: (product: any) => void;
+    onEdit: (product: ProductItem) => void;
     onDelete: (id: number) => void;
     onSuccess: () => void;
     totalCount: number;
@@ -27,7 +46,7 @@ export default function ProductTable({
     const [activeImageIndexes, setActiveImageIndexes] = useState<{ [key: number]: number }>({});
     const [deleteId, setDeleteId] = useState<number | null>(null);
     
-    const [stockModalProduct, setStockModalProduct] = useState<any | null>(null);
+    const [stockModalProduct, setStockModalProduct] = useState<ProductItem | null>(null);
 
     const toggleRow = (id: number) => {
         if (expandedRowId === id) {
@@ -123,23 +142,23 @@ export default function ProductTable({
                                         <td className="py-4 px-4">
                                             <div className="flex flex-col">
                                                 <span className={`font-bold ${
-                                                    item.stock <= 5 ? 'text-amber-700' : 'text-gray-900'
+                                                    (item.stock ?? 0) <= 5 ? 'text-amber-700' : 'text-gray-900'
                                                 }`}>
-                                                    {item.stock} Pcs <span className="text-xs font-normal text-gray-500">(Sisa)</span>
+                                                    {item.stock ?? 0} Pcs <span className="text-xs font-normal text-gray-500">(Sisa)</span>
                                                 </span>
                                                 <span className="text-xs text-gray-600">
-                                                    Awal: {item.initial_stock || item.stock} Pcs
+                                                    Awal: {item.initial_stock || item.stock || 0} Pcs
                                                 </span>
                                             </div>
                                         </td>
                                         <td className="py-4 px-4">
                                             <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider ${
-                                                item.stock <= 5 
-                                                    ? 'bg-amber-100 text-amber-800 border border-amber-200' 
+                                                (item.stock ?? 0) <= 5
+                                                    ? 'bg-amber-100 text-amber-800 border border-amber-200'
                                                     : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
                                             }`}>
-                                                <span className={`w-2 h-2 rounded-full ${item.stock <= 5 ? 'bg-amber-500' : 'bg-emerald-500'}`}></span>
-                                                {item.stock <= 5 ? 'Stok Menipis' : 'Aman'}
+                                                <span className={`w-2 h-2 rounded-full ${(item.stock ?? 0) <= 5 ? 'bg-amber-500' : 'bg-emerald-500'}`}></span>
+                                                {(item.stock ?? 0) <= 5 ? 'Stok Menipis' : 'Aman'}
                                             </span>
                                         </td>
                                         <td className="py-4 px-4 text-right space-x-1.5" onClick={(e) => e.stopPropagation()}>
@@ -199,7 +218,7 @@ export default function ProductTable({
                                                                     </div>
                                                                     {item.images.length > 1 && (
                                                                         <div className="grid grid-cols-4 gap-1.5">
-                                                                            {item.images.map((img: any, idx: number) => (
+                                                                            {item.images.map((img, idx) => (
                                                                                <button
                                                                                 key={idx}
                                                                                 onClick={(e) => handleSelectImage(item.id, idx, e)}
@@ -233,11 +252,11 @@ export default function ProductTable({
                                                             <div className="grid grid-cols-3 gap-3 pt-1">
                                                                 <div className="bg-gray-50 p-3 rounded-xl border border-gray-100">
                                                                     <span className="text-xs font-bold text-gray-500 block">Stok Awal Titipan</span>
-                                                                    <span className="text-sm font-extrabold text-gray-900">{item.initial_stock || item.stock} Pcs</span>
+                                                                    <span className="text-sm font-extrabold text-gray-900">{item.initial_stock || item.stock || 0} Pcs</span>
                                                                 </div>
                                                                 <div className="bg-indigo-50/50 p-3 rounded-xl border border-indigo-100">
                                                                     <span className="text-xs font-bold text-indigo-600 block">Sisa Stok Berjalan</span>
-                                                                    <span className="text-sm font-extrabold text-indigo-700">{item.stock} Pcs</span>
+                                                                    <span className="text-sm font-extrabold text-indigo-700">{item.stock ?? 0} Pcs</span>
                                                                 </div>
                                                                 <div className="bg-emerald-50/50 p-3 rounded-xl border border-emerald-100">
                                                                     <span className="text-xs font-bold text-emerald-600 block">Hak UMKM / Pcs</span>

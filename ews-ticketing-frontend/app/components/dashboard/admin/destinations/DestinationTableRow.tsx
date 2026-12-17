@@ -23,7 +23,7 @@ export interface UmkmProduct {
     image_url?: string;
     image_path?: string;
     image?: string;
-    images?: any[];
+    images?: DestinationImage[];
 }
 
 export interface DestinationImage {
@@ -85,7 +85,7 @@ export default function DestinationTableRow({
         if (!prod) return '';
         
         if (prod.images && prod.images.length > 0) {
-            const primaryImg = prod.images.find((img: any) => img.is_primary) || prod.images[0];
+            const primaryImg = prod.images.find((img) => img.is_primary) || prod.images[0];
             const rawPath = primaryImg.image_url || primaryImg.image_path || '';
             return getFullImageUrl(rawPath);
         }

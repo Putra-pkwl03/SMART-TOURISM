@@ -53,13 +53,16 @@ class ConsignmentController extends Controller
             });
         }
 
-        $settlements = $query->latest()->get();
+        $summarySettlements = (clone $query)->latest()->get();
 
-        // Hitung total akumulasi pendapatan berdasarkan data yang terfilter
-        $totalUmkmRevenue = $settlements->sum('total_umkm_income');
-        $totalPokdarwisRevenue = $settlements->sum('total_pokdarwis_income');
-        $totalPaidUmkm = $settlements->where('status', 'paid')->sum('total_umkm_income');
-        $totalUnpaidUmkm = $settlements->where('status', 'pending')->sum('total_umkm_income');
+        // Hitung total akumulasi pendapatan berdasarkan seluruh data yang terfilter
+        $totalUmkmRevenue = $summarySettlements->sum('total_umkm_income');
+        $totalPokdarwisRevenue = $summarySettlements->sum('total_pokdarwis_income');
+        $totalPaidUmkm = $summarySettlements->where('status', 'paid')->sum('total_umkm_income');
+        $totalUnpaidUmkm = $summarySettlements->where('status', 'pending')->sum('total_umkm_income');
+
+        $perPage = min(max((int) $request->integer('per_page', 10), 1), 100);
+        $settlements = $query->latest()->paginate($perPage)->withQueryString();
 
         return response()->json([
             'status' => 'success',
@@ -69,7 +72,15 @@ class ConsignmentController extends Controller
                 'total_paid_umkm' => (int) $totalPaidUmkm,      // Sudah dicairkan ke UMKM
                 'total_unpaid_umkm' => (int) $totalUnpaidUmkm,  // Belum dicairkan (Utang EOM)
             ],
-            'data' => $settlements
+            'data' => $settlements->items(),
+            'pagination' => [
+                'current_page' => $settlements->currentPage(),
+                'last_page' => max(1, $settlements->lastPage()),
+                'per_page' => $settlements->perPage(),
+                'total' => $settlements->total(),
+                'from' => $settlements->firstItem(),
+                'to' => $settlements->lastItem(),
+            ]
         ]);
     }
 

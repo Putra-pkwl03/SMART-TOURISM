@@ -38,7 +38,7 @@ export default function DeleteConfirmModal({
                 <div className="space-y-1">
                     <h3 className="text-base font-bold text-slate-900">Konfirmasi Hapus Destinasi</h3>
                     <p className="text-xs text-slate-500 leading-relaxed">
-                        Apakah Anda yakin ingin menghapus <span className="font-semibold text-slate-800">"{itemName || 'item ini'}"</span>? Tindakan ini tidak dapat dibatalkan dan akan menghapus data terkait secara permanen.
+                        Apakah Anda yakin ingin menghapus <span className="font-semibold text-slate-800">&quot;{itemName || 'item ini'}&quot;</span>? Tindakan ini tidak dapat dibatalkan dan akan menghapus data terkait secara permanen.
                     </p>
                 </div>
 

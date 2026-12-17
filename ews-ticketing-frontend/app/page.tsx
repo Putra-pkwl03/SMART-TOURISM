@@ -71,6 +71,27 @@ export default function PublicLandingPage() {
         void fetchUmkmProducts();
     }, []);
 
+    useEffect(() => {
+        const revealItems = document.querySelectorAll<HTMLElement>('#public-home [data-home-reveal]');
+
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
+            revealItems.forEach((element) => element.classList.add('is-visible'));
+            return;
+        }
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-visible');
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.12, rootMargin: '0px 0px -36px 0px' });
+
+        revealItems.forEach((element) => observer.observe(element));
+        return () => observer.disconnect();
+    }, []);
+
     const handleBookingSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!selectedDestination || !visitDate) {
@@ -100,7 +121,7 @@ export default function PublicLandingPage() {
     };
 
     return (
-        <div className="min-h-screen bg-slate-50 text-slate-800 font-sans scrollbar-thin scrollbar-thumb-emerald-500/40 scrollbar-track-transparent [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-emerald-500/40 hover:[&::-webkit-scrollbar-thumb]:bg-emerald-600/60 transition-all">
+        <div id="public-home" className="min-h-screen bg-slate-50 text-slate-800 font-sans scrollbar-thin scrollbar-thumb-emerald-500/40 scrollbar-track-transparent [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-emerald-500/40 hover:[&::-webkit-scrollbar-thumb]:bg-emerald-600/60 transition-all">
             <PublicNavbar />
             <HeroSection />
             
@@ -117,7 +138,7 @@ export default function PublicLandingPage() {
                 submitting={submitting}
             />
 
-            <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
+            <section data-home-reveal className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
                 <div className="grid items-stretch gap-6 lg:grid-cols-[minmax(0,2.4fr)_minmax(280px,1fr)]">
                     <div className="min-w-0 rounded-3xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5 lg:p-6">
                         <DestinationCatalog
@@ -138,7 +159,7 @@ export default function PublicLandingPage() {
                 </div>
             </section>
 
-            <section className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8 lg:pb-16 -mt-6">
+            <section data-home-reveal className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8 lg:pb-16 -mt-6">
                 <div className="grid items-stretch gap-6 lg:grid-cols-[minmax(0,2.4fr)_minmax(280px,1fr)]">
                     <div className="min-w-0 rounded-3xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5 lg:p-6">
                         <UmkmProductShowcase
@@ -154,12 +175,12 @@ export default function PublicLandingPage() {
                 </div>
             </section>
 
-            <BookingSuccessModal 
+            {bookedTicket && <BookingSuccessModal 
                 bookedTicket={bookedTicket} 
                 onClose={() => setBookedTicket(null)} 
-            />
+            />}
 
-            <AboutCallout />
+            <div data-home-reveal><AboutCallout /></div>
             <PublicFooter />
             <BackToTopButton />
         </div>

@@ -81,7 +81,7 @@ export default function DestinationCatalog({
         const interval = setInterval(() => {
             destinations.forEach((dest) => {
                 if (hoveredCardId === dest.id) return;
-                const slides: any[] = [];
+                const slides: { type: 'destination' | 'umkm'; url: string; title: string }[] = [];
                 if (dest.image_url) slides.push({ type: 'destination', url: getFullImageUrl(dest.image_url), title: dest.name });
                 if (dest.images && Array.isArray(dest.images)) {
                     dest.images.forEach(img => {
@@ -128,7 +128,7 @@ export default function DestinationCatalog({
     };
 
     return (
-        <section id="destinasi" className={embedded ? 'min-w-0 scroll-mt-24' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16'}>
+        <section id="destinasi" className={embedded ? 'min-w-0 scroll-mt-24' : 'max-w-7xl mx-auto px-4 sm:px-4 lg:px-2 py-2'}>
             <div className={`flex flex-col gap-4 md:flex-row md:items-end md:justify-between ${embedded ? 'mb-6' : 'mb-10'}`}>
                 <div>
                     <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900">

@@ -33,7 +33,7 @@ export default function UmkmProductCatalog({
     };
 
     return (
-        <section id="umkm" className={embedded ? 'min-w-0 scroll-mt-24' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-12 scroll-mt-24 '}>
+        <section id="umkm" className={embedded ? 'min-w-0 scroll-mt-24' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-2 mb-12 scroll-mt-24 '}>
             <div className={`flex flex-col gap-4 md:flex-row md:items-end md:justify-between ${embedded ? 'mb-6' : 'mb-8'}`}>
                 <div>
                    <span className="text-xs font-bold uppercase tracking-widest text-emerald-700 mb-2 block">

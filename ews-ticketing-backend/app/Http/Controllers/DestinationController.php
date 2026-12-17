@@ -22,6 +22,30 @@ class DestinationController extends Controller
             $query->where('is_active', true);
         }
 
+        if ($request->filled('search')) {
+            $search = trim((string) $request->input('search'));
+            $query->where(function ($builder) use ($search) {
+                $builder->where('name', 'like', "%{$search}%")
+                    ->orWhere('location', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('per_page')) {
+            $perPage = min(max((int) $request->input('per_page', 9), 1), 50);
+            $destinations = $query->latest()->paginate($perPage)->appends($request->query());
+
+            return response()->json([
+                'data' => $destinations->items(),
+                'pagination' => [
+                    'current_page' => $destinations->currentPage(),
+                    'last_page' => $destinations->lastPage(),
+                    'per_page' => $destinations->perPage(),
+                    'total' => $destinations->total(),
+                ],
+            ]);
+        }
+
         return response()->json($query->latest()->get());
     }
 

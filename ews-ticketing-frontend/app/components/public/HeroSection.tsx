@@ -19,7 +19,7 @@ export default function HeroSection() {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-24 lg:pb-28 w-full relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
                 
                 {/* Left Content Column */}
-                <div className="lg:col-span-7 space-y-4">
+                <div className="hero-enter lg:col-span-7 space-y-4">
                     
                     {/* Badge Top */}
                     <div>
@@ -88,7 +88,7 @@ export default function HeroSection() {
                 </div>
 
                 {/* Right Widget Column */}
-                <div className="lg:col-span-5 flex justify-center lg:justify-end">
+                <div className="hero-enter hero-enter-delay lg:col-span-5 flex justify-center lg:justify-end">
                     <div id="ews-detail" className="w-full max-w-md transform scroll-mt-24 hover:-translate-y-1 transition-transform duration-500">
                         <EwsWeatherWidget />
                     </div>

@@ -5,7 +5,17 @@ import { Scan, Search, CheckCircle2, UserCheck, Calendar, Users, ShieldAlert, Lo
 import { toast } from 'sonner';
 import { apiClient } from '@/app/lib/axios';
 import { Skeleton } from '@/app/components/dashboard/shared/DashboardSkeleton';
+import { isAxiosError } from 'axios';
 import InlineScanner from '../../../components/dashboard/loket/sceener/InlineScanner';
+
+interface ScannedTicketApiItem {
+    id: number;
+    ticket_code: string;
+    destination?: { name?: string };
+    visit_date: string;
+    visitor_count: number;
+    used_at?: string;
+}
 
 interface ValidatedVisitor {
     id: number;
@@ -22,40 +32,50 @@ export default function OfficerScanPage() {
     const [isFetchingLogs, setIsFetchingLogs] = useState(true);
     const [visitorLogs, setVisitorLogs] = useState<ValidatedVisitor[]>([]);
 
-    // 1. Ambil log riwayat dari database saat halaman dimuat
-    const fetchScannedLogs = async () => {
-        try {
-            const response = await apiClient.get('/tickets/scanned-logs');
-            const formattedLogs = (response.data.data || []).map((item: any) => ({
-                id: item.id,
-                ticket_code: item.ticket_code,
-                destination_name: item.destination?.name || 'Destinasi Wisata',
-                visit_date: item.visit_date,
-                visitor_count: item.visitor_count,
-                used_at: item.used_at 
-                    ? new Date(item.used_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-                    : '-'
-            }));
-            setVisitorLogs(formattedLogs);
-        } catch (error) {
-            console.error('Gagal memuat log scan:', error);
-        } finally {
-            setIsFetchingLogs(false);
-        }
-    };
-
     useEffect(() => {
-        fetchScannedLogs();
+        let cancelled = false;
+
+        const loadLogs = async () => {
+            try {
+                const response = await apiClient.get<{ data?: ScannedTicketApiItem[] }>('/tickets/scanned-logs');
+                const formattedLogs = (response.data.data || []).map((item) => ({
+                    id: item.id,
+                    ticket_code: item.ticket_code,
+                    destination_name: item.destination?.name || 'Destinasi Wisata',
+                    visit_date: item.visit_date,
+                    visitor_count: item.visitor_count,
+                    used_at: item.used_at
+                        ? new Date(item.used_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+                        : '-'
+                }));
+                if (!cancelled) setVisitorLogs(formattedLogs);
+            } catch (error) {
+                if (!cancelled) console.error('Gagal memuat log scan:', error);
+            } finally {
+                if (!cancelled) setIsFetchingLogs(false);
+            }
+        };
+
+        void loadLogs();
+        return () => {
+            cancelled = true;
+        };
     }, []);
 
     // 2. Tambah data ke tabel log secara lokal & real-time saat berhasil verifikasi (via kamera)
-    const handleAddLog = (ticketData: any) => {
+    const handleAddLog = (ticketData: {
+        id?: number;
+        ticket_code?: string;
+        destination?: { name?: string };
+        visit_date?: string;
+        visitor_count?: number;
+    }) => {
         const newLog: ValidatedVisitor = {
             id: ticketData.id || Date.now(),
-            ticket_code: ticketData.ticket_code,
+            ticket_code: ticketData.ticket_code || '-',
             destination_name: ticketData.destination?.name || 'Destinasi Wisata',
-            visit_date: ticketData.visit_date,
-            visitor_count: ticketData.visitor_count,
+            visit_date: ticketData.visit_date || '-',
+            visitor_count: ticketData.visitor_count || 0,
             used_at: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
         };
 
@@ -76,9 +96,11 @@ export default function OfficerScanPage() {
             toast.success(result.message || 'Tiket sah!');
             handleAddLog(result.data);
             setManualCode('');
-        } catch (error: any) {
-            const msg = error.response?.data?.message || 'Gagal memverifikasi tiket.';
-            toast.error(msg);
+        } catch (error: unknown) {
+            const msg = isAxiosError<{ message?: string }>(error)
+                ? error.response?.data?.message
+                : undefined;
+            toast.error(msg || 'Gagal memverifikasi tiket.');
         } finally {
             setIsLoading(false);
         }
@@ -219,7 +241,7 @@ export default function OfficerScanPage() {
                         <span>Data tersinkronisasi langsung dengan database server.</span>
                         <button 
                             type="button" 
-                            onClick={fetchScannedLogs}
+                            onClick={() => window.location.reload()}
                             className="text-emerald-600 hover:underline font-semibold cursor-pointer"
                         >
                             Muat Ulang Log

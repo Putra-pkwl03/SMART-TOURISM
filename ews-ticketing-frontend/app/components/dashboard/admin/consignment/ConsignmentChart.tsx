@@ -1,7 +1,7 @@
 // app/components/dashboard/admin/consignment/ConsignmentChart.tsx
 'use client';
 
-import { BarChart3, TrendingUp, Wallet } from 'lucide-react';
+import { BarChart3, TrendingUp } from 'lucide-react';
 
 interface ConsignmentChartProps {
     summary: {

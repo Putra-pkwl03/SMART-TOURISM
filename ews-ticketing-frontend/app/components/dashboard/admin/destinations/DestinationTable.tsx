@@ -1,9 +1,16 @@
 'use client';
 
 import React, { useState } from 'react';
-import { List } from 'lucide-react';
+import { ChevronLeft, ChevronRight, List } from 'lucide-react';
 import DestinationTableRow, { DestinationItem } from './DestinationTableRow';
 import { SkeletonTable } from '@/app/components/dashboard/shared/DashboardSkeleton';
+
+interface PaginationInfo {
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+}
 
 interface DestinationTableProps {
     destinations?: DestinationItem[] | null;
@@ -11,6 +18,8 @@ interface DestinationTableProps {
     onToggleStatus: (id: number) => void;
     onEdit: (item: DestinationItem) => void;
     onDelete: (item: DestinationItem) => void;
+    pagination?: PaginationInfo | null;
+    onPageChange?: (page: number) => void;
 }
 
 export default function DestinationTable({
@@ -19,6 +28,8 @@ export default function DestinationTable({
     onToggleStatus,
     onEdit,
     onDelete,
+    pagination,
+    onPageChange,
 }: DestinationTableProps) {
     const safeDestinations = Array.isArray(destinations) ? destinations : [];
     const [expandedRows, setExpandedRows] = useState<Record<number, boolean>>({});
@@ -86,6 +97,27 @@ export default function DestinationTable({
                     </tbody>
                 </table>
             </div>
+            {pagination && (
+                <div className="flex flex-col sm:flex-row items-center justify-between px-5 py-4 border-t border-slate-100 gap-3 text-xs text-slate-500">
+                    <span>Menampilkan {safeDestinations.length} dari {pagination.total} data destinasi</span>
+                    <div className="flex items-center gap-1.5">
+                        <button type="button" onClick={() => onPageChange?.(pagination.current_page - 1)} disabled={pagination.current_page <= 1} className="p-2 rounded-xl bg-white border border-slate-200 disabled:opacity-50" aria-label="Halaman sebelumnya">
+                            <ChevronLeft className="w-4 h-4" />
+                        </button>
+                        {Array.from({ length: pagination.last_page }, (_, index) => index + 1)
+                            .filter(pageNumber => pageNumber === 1 || pageNumber === pagination.last_page || Math.abs(pageNumber - pagination.current_page) <= 1)
+                            .map((pageNumber, index, visiblePages) => (
+                                <React.Fragment key={pageNumber}>
+                                    {index > 0 && pageNumber - visiblePages[index - 1] > 1 && <span>...</span>}
+                                    <button type="button" onClick={() => onPageChange?.(pageNumber)} className={`min-w-9 px-3 py-2 rounded-xl font-bold ${pageNumber === pagination.current_page ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200'}`}>{pageNumber}</button>
+                                </React.Fragment>
+                            ))}
+                        <button type="button" onClick={() => onPageChange?.(pagination.current_page + 1)} disabled={pagination.current_page >= pagination.last_page} className="p-2 rounded-xl bg-white border border-slate-200 disabled:opacity-50" aria-label="Halaman berikutnya">
+                            <ChevronRight className="w-4 h-4" />
+                        </button>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

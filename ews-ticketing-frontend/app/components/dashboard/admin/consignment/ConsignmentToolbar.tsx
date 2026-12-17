@@ -3,6 +3,11 @@
 
 import { Search, Filter, Calendar } from 'lucide-react';
 
+interface ConsignmentProduct {
+    id: number;
+    name: string;
+}
+
 interface ConsignmentToolbarProps {
     searchQuery: string;
     setSearchQuery: (val: string) => void;
@@ -14,7 +19,7 @@ interface ConsignmentToolbarProps {
     setSelectedMonth: (val: number) => void;
     selectedYear: number;
     setSelectedYear: (val: number) => void;
-    productsList: any[];
+    productsList: ConsignmentProduct[];
     onSearchSubmit: () => void;
 }
 
@@ -76,7 +81,7 @@ export default function ConsignmentToolbar({
                     className="bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition cursor-pointer"
                 >
                     <option value="ALL">Semua Produk UMKM</option>
-                    {productsList.map((prod: any, index: number) => (
+                    {productsList.map((prod, index) => (
                         <option key={prod.id || index} value={prod.name}>
                             {prod.name}
                         </option>

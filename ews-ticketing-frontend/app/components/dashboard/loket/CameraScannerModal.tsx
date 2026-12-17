@@ -1,15 +1,24 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useEffectEvent } from 'react';
+import { isAxiosError } from 'axios';
 import { X, Camera, AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react';
 import jsQR from 'jsqr';
 import { toast } from 'sonner';
 import { apiClient } from '@/app/lib/axios'; // Menggunakan axios instance yang sudah ada
 
+interface ScanTicketData {
+    id?: number;
+    ticket_code?: string;
+    destination?: { name?: string };
+    visit_date?: string;
+    visitor_count?: number;
+}
+
 interface CameraScannerModalProps {
     isOpen: boolean;
     onClose: () => void;
-    onScanSuccess: (responsedata: any) => void;
+    onScanSuccess: (responseData: ScanTicketData) => void;
 }
 
 export default function CameraScannerModal({ isOpen, onClose, onScanSuccess }: CameraScannerModalProps) {
@@ -37,10 +46,12 @@ export default function CameraScannerModal({ isOpen, onClose, onScanSuccess }: C
             toast.success(result.message || 'Tiket sah! Silakan izinkan pengunjung masuk.');
             onScanSuccess(result.data); // Kirim data tiket sukses ke komponen induk
             onClose();
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Error verifying ticket:', error);
-            const errorMsg = error.response?.data?.message || 'Verifikasi tiket gagal atau koneksi bermasalah.';
-            toast.error(errorMsg);
+            const errorMsg = isAxiosError<{ message?: string }>(error)
+                ? error.response?.data?.message
+                : undefined;
+            toast.error(errorMsg || 'Verifikasi tiket gagal atau koneksi bermasalah.');
 
             // Reset status agar kamera bisa lanjut scan tiket lain setelah beberapa detik
             setTimeout(() => {
@@ -51,17 +62,14 @@ export default function CameraScannerModal({ isOpen, onClose, onScanSuccess }: C
         }
     };
 
+    const handleVerifyTicketEvent = useEffectEvent(handleVerifyTicket);
+
     useEffect(() => {
         if (!isOpen) return;
 
         let stream: MediaStream | null = null;
         let animationFrameId: number;
         let isCancelled = false;
-
-        setCameraError(null);
-        setIsDetected(false);
-        setIsValidating(false);
-        setScanningStatus('Arahkan kamera ke e-ticket...');
 
         const startCamera = async () => {
             try {
@@ -70,7 +78,7 @@ export default function CameraScannerModal({ isOpen, onClose, onScanSuccess }: C
                         facingMode: { ideal: 'environment' },
                         width: { ideal: 1920 },
                         height: { ideal: 1080 },
-                        advanced: [{ focusMode: 'continuous' } as any]
+                        advanced: [{ focusMode: 'continuous' } as unknown as MediaTrackConstraintSet]
                     }
                 });
 
@@ -126,10 +134,10 @@ export default function CameraScannerModal({ isOpen, onClose, onScanSuccess }: C
                                 setScanningStatus(`QR Terbaca: ${code.data}`);
                                 
                                 // Langsung tembak API backend otomatis via apiClient
-                                handleVerifyTicket(code.data);
+                                handleVerifyTicketEvent(code.data);
                                 return;
                             }
-                        } catch (e) {
+                        } catch {
                             // Abaikan error frame sementara
                         }
                     }

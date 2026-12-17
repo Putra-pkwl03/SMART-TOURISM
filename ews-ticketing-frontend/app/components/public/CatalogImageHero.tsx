@@ -24,11 +24,8 @@ interface CatalogImageHeroProps {
 }
 
 export default function CatalogImageHero({
-    eyebrow,
     title,
     description,
-    itemCount,
-    countLabel,
     slides,
     backHref,
     search,
@@ -62,21 +59,15 @@ export default function CatalogImageHero({
                     <Link href={backHref} className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-emerald-100 transition hover:text-white">
                         <ArrowLeft className="h-4 w-4" /> Kembali ke Beranda
                     </Link>
-                    <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold tracking-wide text-emerald-100 backdrop-blur">
-                        <ImageIcon className="h-4 w-4" />
-                        {eyebrow}
-                    </span>
-                    <h1 className="mt-5 max-w-2xl text-3xl font-black leading-tight tracking-tight sm:text-4xl lg:text-5xl">
+                    
+                    <h1 className="mt-1 max-w-2xl text-3xl font-black leading-tight tracking-tight sm:text-4xl lg:text-5xl">
                         {title}
                     </h1>
                     <p className="mt-4 max-w-xl text-sm leading-7 text-emerald-50/90 sm:text-base">
                         {description}
                     </p>
 
-                    <div className="mt-6 inline-flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur">
-                        <span className="text-2xl font-black text-white">{itemCount}</span>
-                        <span className="text-xs font-semibold text-emerald-50/85">{countLabel}</span>
-                    </div>
+                    
 
                     <label className="mt-7 flex max-w-xl items-center gap-3 rounded-2xl border border-white/30 bg-white px-4 py-3.5 shadow-lg shadow-emerald-950/10 focus-within:ring-4 focus-within:ring-emerald-200/40">
                         <Search className="h-5 w-5 shrink-0 text-emerald-700" />

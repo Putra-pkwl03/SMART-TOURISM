@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { isAxiosError } from 'axios';
 import { apiClient } from '@/app/lib/axios';
 import { getBackendUrl } from '@/app/lib/backend-url';
 import { toast } from 'sonner';
@@ -12,6 +13,15 @@ import TicketFilters from '@/app/components/dashboard/admin/tickets/TicketFilter
 import TicketTable from '@/app/components/dashboard/admin/tickets/TicketTable';
 import TicketModals from '@/app/components/dashboard/admin/tickets/TicketModals';
 import { SkeletonStats } from '@/app/components/dashboard/shared/DashboardSkeleton';
+
+interface TicketPagination {
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+    from: number | null;
+    to: number | null;
+}
 
 interface TicketItem {
     id: number;
@@ -36,8 +46,13 @@ interface TicketItem {
 
 export default function AdminTicketsPage() {
     const [tickets, setTickets] = useState<TicketItem[]>([]);
+    const [pagination, setPagination] = useState<TicketPagination | null>(null);
+    const [page, setPage] = useState(1);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
+    const [selectedDate, setSelectedDate] = useState('');
+    const [selectedStatus, setSelectedStatus] = useState('');
+    const [selectedPaymentMethod, setSelectedPaymentMethod] = useState('');
     
     // State Modal Bukti Bayar
     const [selectedProof, setSelectedProof] = useState<string | null>(null);
@@ -50,12 +65,23 @@ export default function AdminTicketsPage() {
 
     const BACKEND_URL = getBackendUrl();
 
-    const fetchTickets = async () => {
+    const fetchTickets = async (targetPage = page) => {
         try {
             setLoading(true);
-            const res = await apiClient.get('/tickets');
-            setTickets(res.data);
-        } catch (error) {
+            const res = await apiClient.get<{ data: TicketItem[]; pagination: TicketPagination }>('/tickets', {
+                params: {
+                    page: targetPage,
+                    per_page: 10,
+                    search: searchTerm || undefined,
+                    status: selectedStatus || undefined,
+                    payment_method: selectedPaymentMethod || undefined,
+                    date: selectedDate || undefined,
+                },
+            });
+            setTickets(res.data.data);
+            setPagination(res.data.pagination);
+            setPage(res.data.pagination.current_page);
+        } catch {
             toast.error('Gagal memuat data tiket dari server.');
         } finally {
             setLoading(false);
@@ -63,16 +89,49 @@ export default function AdminTicketsPage() {
     };
 
     useEffect(() => {
-        fetchTickets();
-    }, []);
+        let cancelled = false;
+
+        const loadTickets = async () => {
+            try {
+                setLoading(true);
+                const res = await apiClient.get<{ data: TicketItem[]; pagination: TicketPagination }>('/tickets', {
+                    params: {
+                        page,
+                        per_page: 10,
+                        search: searchTerm || undefined,
+                        status: selectedStatus || undefined,
+                        payment_method: selectedPaymentMethod || undefined,
+                        date: selectedDate || undefined,
+                    },
+                });
+                if (!cancelled) {
+                    setTickets(res.data.data);
+                    setPagination(res.data.pagination);
+                }
+            } catch {
+                if (!cancelled) toast.error('Gagal memuat data tiket dari server.');
+            } finally {
+                if (!cancelled) setLoading(false);
+            }
+        };
+
+        const timeoutId = window.setTimeout(() => void loadTickets(), 250);
+        return () => {
+            cancelled = true;
+            window.clearTimeout(timeoutId);
+        };
+    }, [page, searchTerm, selectedStatus, selectedPaymentMethod, selectedDate]);
 
     const handleApprovePayment = async (id: number) => {
         try {
             await apiClient.patch(`/tickets/${id}/approve`);
             toast.success('Pembayaran tiket berhasil diverifikasi dan disetujui!');
             fetchTickets();
-        } catch (error) {
-            toast.error('Gagal memverifikasi pembayaran.');
+        } catch (error: unknown) {
+            const message = isAxiosError<{ message?: string }>(error)
+                ? error.response?.data?.message
+                : undefined;
+            toast.error(message || 'Gagal memverifikasi pembayaran.');
         }
     };
 
@@ -91,40 +150,15 @@ export default function AdminTicketsPage() {
             setRejectionReason('');
             setSelectedTicketId(null);
             fetchTickets();
-        } catch (error) {
+        } catch {
             toast.error('Gagal menolak pembayaran.');
         }
     };
 
-    const [selectedDate, setSelectedDate] = useState('');
-    const [selectedStatus, setSelectedStatus] = useState('');
-
-    const [selectedPaymentMethod, setSelectedPaymentMethod] = useState('');
-
-    // Logika Filter Data Tiket
-    const filteredTickets = tickets.filter(ticket => {
-        const matchesSearch = 
-            ticket.ticket_code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            ticket.destination?.name.toLowerCase().includes(searchTerm.toLowerCase());
-
-        const matchesStatus = selectedStatus ? ticket.payment_status === selectedStatus : true;
-        
-        const matchesMethod = selectedPaymentMethod 
-            ? ticket.payment_method?.toLowerCase() === selectedPaymentMethod.toLowerCase() 
-            : true;
-
-        let matchesDate = true;
-        if (selectedDate === 'today') {
-            const todayStr = new Date().toISOString().split('T')[0];
-            matchesDate = ticket.created_at.startsWith(todayStr);
-        }
-
-        return matchesSearch && matchesStatus && matchesMethod && matchesDate;
-    });
+    const filteredTickets = tickets;
 
     // Hitung statistik otomatis dari data tiket
     const totalVisitors = tickets.reduce((acc, curr) => acc + (curr.visitor_count || 0), 0);
-    const totalTicketsSold = tickets.filter(t => t.payment_status === 'paid').length * 120; // Contoh dummy skala atau hitung langsung
     const totalRevenue = tickets
         .filter(t => t.payment_status === 'paid')
         .reduce((acc, curr) => acc + (curr.total_price || 0), 0);
@@ -146,13 +180,13 @@ export default function AdminTicketsPage() {
 
             <TicketFilters 
                 searchTerm={searchTerm}
-                setSearchTerm={setSearchTerm}
+                setSearchTerm={(value) => { setSearchTerm(value); setPage(1); }}
                 selectedDate={selectedDate}
-                setSelectedDate={setSelectedDate}
+                setSelectedDate={(value) => { setSelectedDate(value); setPage(1); }}
                 selectedStatus={selectedStatus}
-                setSelectedStatus={setSelectedStatus}
+                setSelectedStatus={(value) => { setSelectedStatus(value); setPage(1); }}
                 selectedPaymentMethod={selectedPaymentMethod}
-                setSelectedPaymentMethod={setSelectedPaymentMethod}
+                setSelectedPaymentMethod={(value) => { setSelectedPaymentMethod(value); setPage(1); }}
             />
 
             {/* Tabel Data Tiket */}
@@ -169,6 +203,8 @@ export default function AdminTicketsPage() {
                     setSelectedTicketId(id);
                     setIsRejectModalOpen(true);
                 }}
+                pagination={pagination}
+                onPageChange={setPage}
             />
 
             {/* Modals Komponen */}

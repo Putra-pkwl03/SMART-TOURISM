@@ -21,6 +21,30 @@ class UmkmProductController extends Controller
             $query->where('umkm_id', $request->umkm_id);
         }
 
+        if ($request->filled('search')) {
+            $search = trim((string) $request->input('search'));
+            $query->where(function ($builder) use ($search) {
+                $builder->where('name', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('per_page')) {
+            $perPage = min(max((int) $request->input('per_page', 9), 1), 50);
+            $products = $query->latest()->paginate($perPage)->appends($request->query());
+
+            return response()->json([
+                'status' => 'success',
+                'data' => $products->items(),
+                'pagination' => [
+                    'current_page' => $products->currentPage(),
+                    'last_page' => $products->lastPage(),
+                    'per_page' => $products->perPage(),
+                    'total' => $products->total(),
+                ],
+            ]);
+        }
+
         $products = $query->latest()->get();
 
         return response()->json([

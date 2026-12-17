@@ -1,8 +1,19 @@
 import { Package } from 'lucide-react';
 import { getBackendUrl } from '@/app/lib/backend-url';
 
+interface BundlingProduct {
+    id: number;
+    name: string;
+    price?: number;
+    image_url?: string;
+    image_path?: string;
+    image?: string;
+    stock?: number;
+    images?: { is_primary?: boolean; image_url?: string; image_path?: string }[];
+}
+
 interface UmkmBundlingSelectorProps {
-    availableProducts: any[];
+    availableProducts: BundlingProduct[];
     selectedProductIds: number[];
     setSelectedProductIds: (ids: number[]) => void;
 }
@@ -14,13 +25,13 @@ export default function UmkmBundlingSelector({
 }: UmkmBundlingSelectorProps) {
     
     // Helper untuk mengambil dan memformat URL gambar produk UMKM dari struktur backend
-    const getProductImageUrl = (prod: any) => {
+    const getProductImageUrl = (prod: BundlingProduct) => {
         let rawPath = '';
 
         // Cek apakah ada relasi images (sesuai controller: with('images'))
         if (prod.images && Array.isArray(prod.images) && prod.images.length > 0) {
             // Cari yang primary, atau ambil yang index pertama [0]
-            const primaryImg = prod.images.find((img: any) => img.is_primary) || prod.images[0];
+            const primaryImg = prod.images.find((img) => img.is_primary) || prod.images[0];
             rawPath = primaryImg.image_path || primaryImg.image_url || '';
         } else {
             // Fallback jika langsung ada di atribut produk

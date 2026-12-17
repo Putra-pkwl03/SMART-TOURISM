@@ -1,4 +1,4 @@
-import { Search, Filter, Package } from 'lucide-react';
+import { Search, Package } from 'lucide-react';
 
 interface ProductToolbarProps {
     searchQuery: string;

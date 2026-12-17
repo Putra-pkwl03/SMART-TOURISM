@@ -1,8 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import DestinationFormContent from './DestinationFormContent';
-import { apiClient } from '@/app/lib/axios';
 import { getBackendUrl } from '@/app/lib/backend-url';
 import { DestinationItem } from './DestinationTable'; 
 
@@ -16,7 +15,7 @@ interface GalleryItem {
 interface DestinationModalProps {
     isOpen: boolean;
     onClose: () => void;
-    onSave: (data: any) => Promise<void> | void;
+    onSave: (data: DestinationItem & { umkm_product_ids?: number[]; existing_image_ids?: number[]; image_orders?: number[]; image_files?: File[] }) => Promise<void> | void;
     initialData?: DestinationItem | null;
 }
 
@@ -48,7 +47,12 @@ export default function DestinationModal({ isOpen, onClose, onSave, initialData 
         return `${backendUrl}${url.startsWith('/') ? '' : '/'}${url}`;
     };
 
-    useEffect(() => {
+    const [previousInitialData, setPreviousInitialData] = useState(initialData);
+    const [previousIsOpen, setPreviousIsOpen] = useState(isOpen);
+
+    if (previousInitialData !== initialData || previousIsOpen !== isOpen) {
+        setPreviousInitialData(initialData);
+        setPreviousIsOpen(isOpen);
         if (initialData) {
             setName(initialData.name || '');
             setEntryType((initialData.type_entry as 'destination' | 'package') || 'destination');
@@ -96,7 +100,7 @@ export default function DestinationModal({ isOpen, onClose, onSave, initialData 
             setSelectedProductIds([]);
             setGalleryItems([]);
         }
-    }, [initialData, isOpen]);
+    }
 
     if (!isOpen) return null;
 

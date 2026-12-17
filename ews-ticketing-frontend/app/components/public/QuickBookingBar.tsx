@@ -5,9 +5,25 @@ import { useRouter } from 'next/navigation';
 import { Ticket, ShoppingBag, MapPin, Calendar, Users, Search, Compass } from 'lucide-react';
 import { toast } from 'sonner';
 
+interface QuickDestination {
+    id: number;
+    name: string;
+    type_entry?: string;
+    type?: string;
+    ticket_price?: number;
+    price?: number;
+}
+
+interface QuickUmkmProduct {
+    id: number;
+    name: string;
+    ticket_price?: number;
+    price?: number;
+}
+
 interface QuickBookingBarProps {
-    destinations: any[];
-    umkmProducts?: any[]; // Tambahan prop data produk UMKM
+    destinations: QuickDestination[];
+    umkmProducts?: QuickUmkmProduct[]; // Tambahan prop data produk UMKM
     selectedDestination: number | '';
     setSelectedDestination: (val: number | '') => void;
     visitorCount: number;

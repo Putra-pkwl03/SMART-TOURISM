@@ -1,27 +1,34 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { X, Loader2, Package } from 'lucide-react';
 import { apiClient } from '@/app/lib/axios';
 import { toast } from 'sonner';
+import { isAxiosError } from 'axios';
+
+interface StockProduct {
+    id: number;
+    name: string;
+    stock?: number;
+    initial_stock?: number;
+}
 
 interface StockUpdateModalProps {
-    product: any | null;
+    product: StockProduct | null;
     isOpen: boolean;
     onClose: () => void;
     onSuccess: () => void;
 }
 
 export default function StockUpdateModal({ product, isOpen, onClose, onSuccess }: StockUpdateModalProps) {
-    const [stock, setStock] = useState('');
+    const [stock, setStock] = useState(() => product?.stock?.toString() || '');
     const [loading, setLoading] = useState(false);
+    const [previousProduct, setPreviousProduct] = useState(product);
 
-    // Sinkronkan nilai input stok saat modal dibuka atau produk berubah
-    useEffect(() => {
-        if (product) {
-            setStock(product.stock !== undefined ? product.stock.toString() : '');
-        }
-    }, [product, isOpen]);
+    if (previousProduct !== product) {
+        setPreviousProduct(product);
+        setStock(product?.stock?.toString() || '');
+    }
 
     if (!isOpen || !product) return null;
 
@@ -36,8 +43,11 @@ export default function StockUpdateModal({ product, isOpen, onClose, onSuccess }
             toast.success('Stok produk berhasil diperbarui!');
             onSuccess();
             onClose();
-        } catch (error: any) {
-            toast.error(error.response?.data?.message || 'Gagal memperbarui stok.');
+        } catch (error: unknown) {
+            const message = isAxiosError<{ message?: string }>(error)
+                ? error.response?.data?.message
+                : undefined;
+            toast.error(message || 'Gagal memperbarui stok.');
         } finally {
             setLoading(false);
         }

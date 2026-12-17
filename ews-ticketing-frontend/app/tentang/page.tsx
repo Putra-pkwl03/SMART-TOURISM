@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import PublicNavbar from '@/app/components/public/PublicNavbar';
 import PublicFooter from '@/app/components/public/PublicFooter';
+import ScrollReveal from '@/app/components/public/ScrollReveal';
 
 const productionSteps = [
     {
@@ -49,6 +50,7 @@ export default function AboutPage() {
         <div className="min-h-screen bg-slate-50 font-sans text-slate-800">
             <PublicNavbar />
             <main>
+                <ScrollReveal>
                 <section className="relative isolate overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-800 text-white">
                     <div className="absolute -right-20 -top-20 -z-10 h-80 w-80 rounded-full bg-emerald-300/10 blur-3xl" />
                     <div className="absolute -bottom-28 left-1/4 -z-10 h-72 w-72 rounded-full bg-teal-200/10 blur-3xl" />
@@ -108,7 +110,9 @@ export default function AboutPage() {
                         </div>
                     </div>
                 </section>
+                </ScrollReveal>
 
+                <ScrollReveal>
                 <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
                     <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
                         <div>
@@ -153,7 +157,9 @@ export default function AboutPage() {
                         ))}
                     </div>
                 </section>
+                </ScrollReveal>
 
+                <ScrollReveal>
                 <section className="border-y border-slate-100 bg-white py-16 sm:py-20">
                     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                         <div className="mx-auto max-w-2xl text-center">
@@ -181,7 +187,9 @@ export default function AboutPage() {
                         </div>
                     </div>
                 </section>
+                </ScrollReveal>
 
+                <ScrollReveal>
                 <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
                     <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-emerald-800 via-emerald-700 to-teal-700 px-6 py-10 text-center text-white shadow-xl sm:px-12 sm:py-14">
                         <div className="absolute -right-12 -top-24 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
@@ -208,6 +216,7 @@ export default function AboutPage() {
                         </div>
                     </div>
                 </section>
+                </ScrollReveal>
             </main>
             <PublicFooter />
         </div>
